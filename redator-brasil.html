@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Redator de Vagas · Carreiras Brasil</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1b2a22;--mut:#5f6f66;--ac:#0b7a43;--ac2:#e8f3ec;--bd:#d9e0db;--err:#b3261e;--wn:#8a5a00;--wnbg:#fff4d6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121815;--card:#1b2420;--tx:#e8efe9;--mut:#9fb0a5;--ac:#4cc38a;--ac2:#1f3329;--bd:#2d3b34;--err:#f2b8b5;--wn:#f5d58a;--wnbg:#3a3014;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+input[type=text],textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+textarea{resize:vertical}
+#src{min-height:180px}
+.mono{font:.9rem/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--ac2)!important}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px}
+button.main{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600;padding:11px 18px}
+button:disabled{opacity:.6;cursor:wait}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.opt{display:flex;gap:6px;align-items:center;font-size:.92rem;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-top:14px}
+.card h2{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ac);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2 button{font-size:.8rem;padding:5px 10px;text-transform:none;letter-spacing:0}
+.card.wn{background:var(--wnbg);border-color:var(--wn)}.card.wn h2{color:var(--wn)}
+.card.wn ul{margin:0;padding-left:18px}
+.cnt{font-size:.82rem;color:var(--mut);margin-top:6px}.cnt.bad{color:var(--err)}
+#msg{margin-top:12px;color:var(--err);font-size:.92rem}
+a.btn{text-decoration:none}
+</style>
+<script>window.MC_ROOT=(location.protocol!=="about:"&&location.pathname.indexOf("/apps/")>-1)?"../":"";</script>
+<script>document.write('<link href="'+MC_ROOT+'fonts/fonts.css" rel="stylesheet">');</script>
+<style id="mc-unify">
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+html{-webkit-tap-highlight-color:transparent}
+button,.btn{transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .15s ease}
+button:active,.btn:active{transform:scale(.98)}
+input,textarea,select{transition:border-color .2s ease,box-shadow .2s ease}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+:root{--bg:#f7f8fa;--card:#fff;--tx:#161b25;--mut:#667085;--ac:#0b2a5b;--ac2:#e9eef8;--bd:#e5e8ee;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#161a22;--tx:#e9ecf2;--mut:#98a2b3;--ac:#4a78d0;--ac2:#1b2740;--bd:#262c38;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#161a22;--tx:#e9ecf2;--mut:#98a2b3;--ac:#4a78d0;--ac2:#1b2740;--bd:#262c38;color-scheme:dark}
+:root[data-theme="light"]{--bg:#f7f8fa;--card:#fff;--tx:#161b25;--mut:#667085;--ac:#0b2a5b;--ac2:#e9eef8;--bd:#e5e8ee;color-scheme:light}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+</style>
+</head>
+<body>
+<main>
+<h1>Redator de Vagas · Carreiras Brasil</h1>
+<div class="row" style="margin:0 0 10px"><span class="cnt" id="uso"></span><input type="number" id="lim" min="1" inputmode="numeric" placeholder="Limite diário" style="width:130px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)"></div>
+<p class="sub">Cole o texto da vaga, um link ou anexe uma foto.</p>
+<textarea id="src" placeholder="Cole aqui o texto da vaga..."></textarea>
+<div class="row"><input type="text" id="lnk" inputmode="url" placeholder="Ou cole o link da vaga (https://...)" style="flex:1;min-width:200px"><button type="button" id="lkb">Extrair do link</button></div>
+<div class="row"><label class="btn"><button type="button" onclick="$('pic').click()">Anexar foto da vaga</button></label><input id="pic" type="file" accept="image/*" multiple hidden><span class="cnt" id="th"></span></div>
+<details class="opt"><summary>Gerar vários links de uma vez</summary><textarea id="lks" rows="4" placeholder="Um link por linha (até 10)"></textarea><div class="row"><button type="button" id="lkg">Gerar todos</button><button type="button" id="lkr" hidden>Tentar de novo os que falharam</button></div></details>
+<label class="opt"><input type="checkbox" id="ctx" checked> Incluir dicas de candidatura e perguntas frequentes</label>
+<label class="opt"><input type="checkbox" id="lmp" checked> Limpar o texto colado (emojis, divulgação, repetições)</label>
+<label class="opt"><input type="checkbox" id="rev" checked> Revisão extra de gramática (mais lenta)</label>
+<div class="row"><button class="main" id="go">Gerar post</button><button id="clr">Limpar</button></div>
+<div id="msg"></div>
+<div id="res" hidden>
+  <div class="card wn" id="wr" hidden><h2>Confira antes de publicar</h2><ul id="wl"></ul></div>
+  <details class="card" id="dfc" hidden><summary>O que a revisão mudou</summary><div id="dfl" class="cnt"></div></details>
+  <div class="card"><h2>Bloco 1 · Título <button data-c="t">Copiar</button></h2><input type="text" id="t"></div>
+  <div class="card"><h2>Bloco 2 · Marcadores <button data-c="l">Copiar</button></h2><textarea class="mono" id="l" rows="3"></textarea><div class="cnt" id="n"></div></div>
+  <div class="card"><h2>Bloco 3 · Código HTML <span><button type="button" id="tgl">Ver texto</button> <button data-c="h">Copiar</button></span></h2><textarea class="mono" id="h" rows="16"></textarea><iframe id="pv" hidden sandbox="allow-same-origin allow-popups" title="Visualização do texto" style="width:100%;height:420px;border:1px solid var(--bd);border-radius:10px;background:var(--card)"></iframe><div class="row"><button type="button" id="ltb">Conferir ortografia</button><span class="cnt" id="ltm"></span></div><div class="cnt" id="orm"></div></div>
+  <div class="card"><h2>Bloco 4 · Descrição para pesquisa <button data-c="dsc">Copiar</button></h2><textarea class="mono" id="dsc" rows="3" maxlength="150"></textarea><div class="cnt" id="dsn"></div><div class="row"><button type="button" id="fly">Copiar dados para flyer</button></div></div>
+  <div class="card"><h2>Importar no Blogger (.xml)</h2>
+    <label class="opt" style="margin-top:0"><input type="checkbox" id="drf" checked> Importar como rascunho</label>
+    <div class="row"><button type="button" id="addq">Adicionar à fila</button><button class="main" type="button" id="dlx">Baixar .xml</button></div>
+    <div class="cnt" id="qn">Fila: 0 posts</div>
+    <div class="cnt">Blogger (site para computador): Configurações → Gerenciar blog → Importar conteúdo.</div>
+  </div>
+  <div class="card"><h2>Publicar no Blogger</h2>
+    <input type="text" id="bid" inputmode="numeric" placeholder="ID do blog">
+    <div class="row"><a id="bgo" class="btn" href="https://www.blogger.com/" target="_blank" rel="noopener"><button class="main" type="button">Abrir novo post no Blogger</button></a></div>
+  </div>
+</div>
+<div class="card" id="hc"><h2>Histórico (últimos 50) <button type="button" id="hcl">Limpar</button></h2><div id="hl"></div><div class="row"><button type="button" id="hbk">Baixar cópia</button><button type="button" id="hrb">Restaurar cópia</button><input type="file" id="hrs" accept=".json,application/json" hidden></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const BLOG="2109662299649131991";
+const KEY="AQ.Ab8RN6JFHmKsEnQa-I5pegbnThQ8oJdzCqOyqMi54WYdvAyZrA";
+const MODEL="gemini-2.5-flash",REVMODEL="gemini-2.5-pro";
+const RULES=`Atue como redator de recrutamento em português do Brasil (PT-BR) para o portal "Carreiras Brasil". Receberá o texto de uma vaga e deve devolver SOMENTE um JSON com as chaves "titulo", "marcadores" e "html".
+
+titulo: apenas "[Cargo] na [Empresa] - [Cidade/Estado ou Remoto]".
+
+marcadores: uma única linha separada por vírgulas SEM espaço antes ou depois da vírgula (ex.: Vagas,São Paulo,cidade-Campinas,CLT), pronta para o Blogger, com todos que se aplicam:
+- Obrigatório: Vagas
+- Localização: nome do Estado por extenso (ex.: São Paulo, Rio de Janeiro, Minas Gerais, Bahia), cidade-[Nome da Cidade] (ou Brasil se for nacional)
+- Empresa e cargo: empresa-[Nome da Empresa], cargo-[Nome do Cargo]
+- Regime/modalidade: CLT, PJ, Tempo Integral, Part-Time, Estágio, Jovem Aprendiz, Trainee, Remoto, Híbrido, Temporário
+- Extras (só se houver na fonte): salario-[Valor], beneficios-[Lista], vagas-[Número], Elegível PCD (use exatamente esta grafia quando a vaga for para pessoas com deficiência), expira-[DD-MM-AAAA], verificada
+- A linha inteira deve ter no máximo 200 caracteres. Se passar, priorize os obrigatórios e reduza os benefícios aos principais. Não inclua salário quando for "a combinar".
+
+html: apenas este HTML limpo (sem citações, sem colchetes, sem repetir salário/localização que já estão nos marcadores):
+<p>A <b>[Empresa]</b> está com oportunidade aberta para o cargo de <b>[Cargo]</b>. Confira abaixo todas as informações sobre a vaga e veja como participar do processo seletivo.</p>
+
+<h2>Responsabilidades e atribuições</h2>
+<ul>
+  <li>[Atividade];</li>
+</ul>
+
+<h2>Requisitos</h2>
+<ul>
+  <li>[Requisito];</li>
+</ul>
+
+<h2>Documentos necessários</h2>
+<ul>
+  <li>[Documento];</li>
+</ul>
+
+<h2>Como se candidatar</h2>
+<p>[Prazo de inscrição em <b>negrito</b>, se houver]. Para participar, clique no link abaixo, acesse a página da vaga na [plataforma de candidatura] e confirme sua candidatura.</p>
+<p>[Etapas do processo seletivo em um parágrafo curto, se houver]</p>
+<p><a href="[URL_OFICIAL_OU_MAILTO]" target="_blank" rel="noopener">Clique aqui e candidate-se à vaga de [Cargo]</a></p>
+
+Regras de ouro:
+- 100% Português do Brasil (currículo, equipe, celular, ensino médio/superior, cadastro).
+- Na abertura, siga a norma culta do português brasileiro: use o artigo e o verbo conforme o nome da empresa, trocando o "A" e o "está" do modelo quando necessário (ex.: "A Petrobras está", "O Itaú está", "As Lojas Renner estão", "Os Correios estão"). Em nomes de empresas brasileiras, prevalece o gênero e o número da palavra principal do nome (o banco, a loja, a rede, o grupo).
+- Antes de responder, revise a gramática com base na norma culta brasileira: concordância verbal e nominal, regência, crase e pontuação. Mantenha o tratamento por "você" (imperativo: clique, acesse, envie, confirme, candidate-se), use "há" no sentido de existir (nunca "haverão" nem "existe vagas") e flexione o número: "1 vaga", "2 vagas", "as inscrições estão abertas". Mantenha a mesma forma verbal nos itens de cada lista, sem misturar infinitivo e presente.
+- Vaga com vários cargos: nunca escreva "Vários" nem "Diversos" como se fosse o nome do cargo. Se a fonte listar os cargos, use a abertura no plural, com o artigo e o verbo da empresa: <p>[A/O/As/Os] <b>[Empresa]</b> [está/estão] com oportunidades abertas para os cargos de <b>[Cargo 1]</b>, <b>[Cargo 2]</b> e <b>[Cargo 3]</b>. Confira abaixo todas as informações sobre as vagas e veja como participar do processo seletivo.</p> Se a fonte não listar os cargos, escreva "com oportunidades abertas para diversos cargos" e não invente nomes. Com um único cargo, mantenha o modelo no singular.
+- Com vários cargos: título "Vagas para [Cargo 1], [Cargo 2] e [Cargo 3] na [Empresa] - [Local]" (ou "Vagas abertas na [Empresa] - [Local]" se não houver lista); um marcador cargo-[Nome] para cada cargo, desde que caiba nos 200 caracteres; quando as atividades ou os requisitos forem diferentes por cargo, coloque <h3>[Cargo]</h3> antes de cada <ul>; no link final, "Clique aqui e candidate-se às vagas na [Empresa]".
+- Nunca invente dados que não estejam na fonte.
+- Inclua o bloco "Documentos necessários" apenas se a vaga exigir documentos específicos.
+- Omita o parágrafo de prazo ou de etapas se a fonte não informar.
+- Se a candidatura for por e-mail, adapte a instrução (ex.: "envie seu currículo para o e-mail abaixo") e use mailto no link.
+- Se não houver link ou e-mail de candidatura na fonte, não invente um: deixe o parágrafo do link fora.`;
+const EXTRA=`Regras adicionais:
+- No título, use a preposição com artigo conforme o nome da empresa: na, no, nas ou nos (ex.: "na Padaria Pão Dourado", "no Banco Alfa", "nos Supermercados Boa Compra"). No link final, use o mesmo critério ("às vagas na/no/nas/nos [Empresa]").
+- Omita por completo a seção (título e lista) cujo conteúdo a fonte não traz, em vez de preencher com texto genérico.
+- Inclua também a chave "avisos": lista de frases curtas dizendo o que a fonte não informa ou o que ficou incerto (prazo, link ou e-mail de candidatura, salário, cidade, atividades, requisitos). Use lista vazia se nada faltar.
+- Originalidade: reescreva atividades, requisitos, documentos e etapas com palavras diferentes das da fonte (sinônimos, outra ordem das ideias, frases curtas e diretas), sem copiar frases inteiras nem sequências longas de palavras do texto original. Não mude o sentido e não acrescente informação.
+- Dados exatos: mantenha exatamente como estão na fonte nomes de empresas, cargos, valores, datas, prazos, links e e-mails. Só o texto corrido pode ser reescrito.
+- Variação: varie um pouco a redação da frase de abertura e do parágrafo de convite à candidatura de um post para outro (por exemplo, "está com oportunidade aberta", "abriu vaga", "está recrutando"), mantendo a estrutura, os blocos <h2> e o link final no modelo.
+- Os exemplos abaixo mostram apenas o formato e o estilo. Não copie os dados deles nem a redação deles ao pé da letra.`;
+const EX=[
+{entrada:"Auxiliar Administrativo - Padaria Pão Dourado - Campinas/SP. CLT. Salário R$ 1.800. Benefícios: VR e VT. Atividades: atender clientes; organizar estoque. Requisitos: ensino médio completo; experiência anterior desejável. Enviar currículo para rh@paodourado.com.br até 20/01/2027.",
+ saida:{titulo:"Auxiliar Administrativo na Padaria Pão Dourado - Campinas/SP",
+ marcadores:"Vagas,São Paulo,cidade-Campinas,empresa-Padaria Pão Dourado,cargo-Auxiliar Administrativo,CLT,salario-R$ 1.800,beneficios-VR e VT,expira-20-01-2027",
+ html:'<p>A <b>Padaria Pão Dourado</b> está com oportunidade aberta para o cargo de <b>Auxiliar Administrativo</b>. Confira abaixo todas as informações sobre a vaga e veja como participar do processo seletivo.</p>\n\n<h2>Responsabilidades e atribuições</h2>\n<ul>\n  <li>Atender clientes;</li>\n  <li>Organizar o estoque;</li>\n</ul>\n\n<h2>Requisitos</h2>\n<ul>\n  <li>Ensino médio completo;</li>\n  <li>Experiência anterior desejável;</li>\n</ul>\n\n<h2>Como se candidatar</h2>\n<p><b>Inscrições até 20/01/2027</b>. Para participar, envie seu currículo para o e-mail abaixo.</p>\n<p><a href="mailto:rh@paodourado.com.br" target="_blank" rel="noopener">Clique aqui e candidate-se à vaga de Auxiliar Administrativo</a></p>',
+ avisos:[]}},
+{entrada:"Supermercados Boa Compra contrata em Recife-PE: Repositor, Operador de Caixa e Açougueiro. Exigência: ensino fundamental completo. Cadastre o currículo em https://boacompra.com.br/trabalhe-conosco",
+ saida:{titulo:"Vagas para Repositor, Operador de Caixa e Açougueiro nos Supermercados Boa Compra - Recife/PE",
+ marcadores:"Vagas,Pernambuco,cidade-Recife,empresa-Supermercados Boa Compra,cargo-Repositor,cargo-Operador de Caixa,cargo-Açougueiro",
+ html:'<p>Os <b>Supermercados Boa Compra</b> estão com oportunidades abertas para os cargos de <b>Repositor</b>, <b>Operador de Caixa</b> e <b>Açougueiro</b>. Confira abaixo todas as informações sobre as vagas e veja como participar do processo seletivo.</p>\n\n<h2>Requisitos</h2>\n<ul>\n  <li>Ensino fundamental completo;</li>\n</ul>\n\n<h2>Como se candidatar</h2>\n<p>Para participar, clique no link abaixo, acesse a página da vaga no site da empresa e confirme sua candidatura.</p>\n<p><a href="https://boacompra.com.br/trabalhe-conosco" target="_blank" rel="noopener">Clique aqui e candidate-se às vagas nos Supermercados Boa Compra</a></p>',
+ avisos:["A fonte não informa as atividades dos cargos.","A fonte não informa o prazo de inscrição."]}},
+{entrada:"Lojas Bela Vista abre vaga de estágio em Administração em Porto Alegre-RS. Bolsa de R$ 1.200 e vale-transporte. Requisitos: cursando ensino superior em Administração ou áreas afins; conhecimento básico de Excel. Atividades: apoiar rotinas administrativas e organizar planilhas. Inscrições até 15/02/2027 em https://belavista.com.br/carreiras",
+ saida:{titulo:"Estágio em Administração nas Lojas Bela Vista - Porto Alegre/RS",
+ marcadores:"Vagas,Rio Grande do Sul,cidade-Porto Alegre,empresa-Lojas Bela Vista,cargo-Estágio em Administração,Estágio,salario-R$ 1.200,beneficios-Vale-transporte,expira-15-02-2027",
+ html:'<p>As <b>Lojas Bela Vista</b> estão com oportunidade aberta para o cargo de <b>Estágio em Administração</b>. Confira abaixo todas as informações sobre a vaga e veja como participar do processo seletivo.</p>\n\n<h2>Responsabilidades e atribuições</h2>\n<ul>\n  <li>Dar apoio às rotinas administrativas;</li>\n  <li>Organizar planilhas;</li>\n</ul>\n\n<h2>Requisitos</h2>\n<ul>\n  <li>Estar cursando ensino superior em Administração ou áreas afins;</li>\n  <li>Ter conhecimento básico de Excel;</li>\n</ul>\n\n<h2>Como se candidatar</h2>\n<p><b>Inscrições até 15/02/2027</b>. Para participar, clique no link abaixo, acesse a página da vaga no site da empresa e confirme sua candidatura.</p>\n<p><a href="https://belavista.com.br/carreiras" target="_blank" rel="noopener">Clique aqui e candidate-se à vaga de Estágio em Administração</a></p>',
+ avisos:[]}},
+{entrada:"Vaga exclusiva para pessoas com deficiência (PCD). Assistente de Atendimento na Clínica Vida Plena, São José dos Campos/SP. Contratação CLT. Atividades: atendimento aos pacientes, apoio à recepção e agendamento de consultas. Exige ensino médio completo e boa comunicação. Enviar currículo para vagas@vidaplena.com.br",
+ saida:{titulo:"Assistente de Atendimento na Clínica Vida Plena - São José dos Campos/SP",
+ marcadores:"Vagas,São Paulo,cidade-São José dos Campos,empresa-Clínica Vida Plena,cargo-Assistente de Atendimento,CLT,Elegível PCD",
+ html:'<p>A <b>Clínica Vida Plena</b> está com oportunidade aberta para o cargo de <b>Assistente de Atendimento</b>. Confira abaixo todas as informações sobre a vaga e veja como participar do processo seletivo.</p>\n\n<h2>Responsabilidades e atribuições</h2>\n<ul>\n  <li>Atender os pacientes;</li>\n  <li>Dar apoio à recepção;</li>\n  <li>Agendar consultas;</li>\n</ul>\n\n<h2>Requisitos</h2>\n<ul>\n  <li>Ser pessoa com deficiência (PCD);</li>\n  <li>Ter ensino médio completo;</li>\n  <li>Ter boa comunicação;</li>\n</ul>\n\n<h2>Como se candidatar</h2>\n<p>Para participar, envie seu currículo para o e-mail abaixo.</p>\n<p><a href="mailto:vagas@vidaplena.com.br" target="_blank" rel="noopener">Clique aqui e candidate-se à vaga de Assistente de Atendimento</a></p>',
+ avisos:["A fonte não informa o prazo de inscrição.","A fonte não informa o salário."]}}
+];
+const CTX=`Blocos de contexto: no fim do html, depois do parágrafo do link de candidatura, acrescente:
+<h2>Dicas para a candidatura</h2> com <ul> de 3 dicas gerais e úteis (currículo, preparação, atenção ao prazo), itens terminados por ponto e vírgula; não afirme nada sobre a empresa que não esteja na fonte.
+<h2>Perguntas frequentes</h2> com até 2 perguntas no formato <p><b>Pergunta?</b></p><p>Resposta.</p>, respondidas SOMENTE com informações da fonte (prazo, forma de candidatura, documentos, etapas). Omita a seção inteira se a fonte não permitir responder.`;
+const ctx=()=>$("ctx").checked?"\n"+CTX:"";
+const EXTXT="Exemplos de formato:\n"+EX.map((e,i)=>"Exemplo "+(i+1)+"\nEntrada: "+e.entrada+"\nSaída: "+JSON.stringify(e.saida)).join("\n\n");
+const SCHEMA={type:"OBJECT",properties:{titulo:{type:"STRING"},marcadores:{type:"STRING"},html:{type:"STRING"},avisos:{type:"ARRAY",items:{type:"STRING"}}},required:["titulo","marcadores","html","avisos"]};
+const SRCTXT=t=>t||"(veja a imagem anexada)";
+const pPrompt=t=>RULES+"\n\n"+EXTRA+ctx()+"\n\n"+EXTXT+"\n\nAgora processe esta vaga.\nTexto da vaga:\n"+SRCTXT(t)+"\n\nResponda somente com o JSON.";
+const rPrompt=(t,r)=>"Você é revisor de português do Brasil (norma culta) do portal Carreiras Brasil. Abaixo estão as REGRAS, o TEXTO ORIGINAL da vaga e o JSON GERADO. Revise o JSON: corrija concordância verbal e nominal, regência, crase e pontuação; padronize a forma verbal nos itens das listas; confira se título, marcadores e HTML seguem as regras; remova ou corrija qualquer dado que não esteja na fonte. Confira também a originalidade: se algum trecho (atividades, requisitos, etapas) estiver copiado ou quase igual à fonte, reescreva com outras palavras, mantendo exatos nomes, cargos, valores, datas, links e e-mails. Mantenha o formato e as mesmas chaves, e não acrescente informações novas.\n\nREGRAS:\n"+RULES+"\n\n"+EXTRA+ctx()+"\n\nTEXTO ORIGINAL:\n"+SRCTXT(t)+"\n\nJSON GERADO:\n"+JSON.stringify(r);
+
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
+$("bid").value=ls.get("cb_blogid")||BLOG;
+const upB=()=>{const v=$("bid").value.replace(/\D/g,"");$("bgo").href=v?"https://www.blogger.com/blog/post/create/"+v:"https://www.blogger.com/"};
+$("bid").oninput=()=>{upB();ls.set("cb_blogid",$("bid").value.replace(/\D/g,""))};upB();
+
+
+const UK="rv_uso";
+function uso(model,inc){
+  const hj=new Date().toLocaleDateString("sv-SE");let u;try{u=JSON.parse(ls.get(UK)||"{}")}catch(_){u={}}
+  if(u.d!==hj)u={d:hj,f:0,p:0};
+  if(inc){u[/pro/.test(model||"")?"p":"f"]++;ls.set(UK,JSON.stringify(u))}
+  const n=u.f+u.p,lim=+$("lim").value||0,e=$("uso");
+  e.textContent="Uso hoje: "+u.f+" (flash) + "+u.p+" (pro) chamadas"+(lim?" · limite "+lim:"");
+  e.className="cnt"+(lim&&n>=lim*0.9?" bad":"");return n;
+}
+$("lim").value=ls.get("rv_lim")||"";
+$("lim").oninput=()=>{ls.set("rv_lim",$("lim").value);uso(null,false)};
+uso(null,false);
+
+let imgs=[],fila=[];
+function prep(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({inlineData:{mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",.85).split(",")[1]}})};im.onerror=no;im.src=u})}
+$("pic").onchange=async e=>{imgs=[];for(const f of [...e.target.files].slice(0,4)){try{imgs.push(await prep(f))}catch(_){}}$("th").textContent=imgs.length?imgs.length+(imgs.length===1?" foto anexada":" fotos anexadas"):""};
+
+const PROMO=/^\s*((siga|sigam|segue|seguem)\b[^\n]{0,60}(@|instagram|facebook|tiktok|canal|grupo|redes|p[áa]gina|perfil)|compartilhe|curta (e|a|nossa|nosso)|inscreva-se (no|em|na) (nosso |nossa )?(canal|grupo)|entre (no|em) (nosso )?(grupo|canal)|participe d[oe] (nosso )?(grupo|canal)|link do grupo|(canal|grupo) (do|no) (whatsapp|telegram))|chat\.whatsapp\.com|t\.me\//i;
+function limpar(t){
+  t=t.replace(/[\u200B-\u200D\uFEFF]/g,"").replace(/\p{Extended_Pictographic}|[\uFE0F\u20E3]/gu,"");
+  const out=[];let prev="";
+  t.split("\n").map(l=>l.replace(/[ \t]+$/,"")).forEach(l=>{
+    if(/^[\s=_*•·~#-]{3,}$/.test(l)||PROMO.test(l))return;
+    const k=l.trim().toLowerCase();
+    if(k&&k===prev)return;
+    if(!k&&!out.length)return;
+    if(!k&&!out[out.length-1].trim())return;
+    out.push(l);prev=k;
+  });
+  return out.join("\n").trim();
+}
+
+async function call(parts,model){model=model||MODEL;const LM=+$("lim").value||0;if(LM&&uso(null,false)>=LM)throw new Error("Você atingiu o limite diário de "+LM+" chamadas definido no topo da página.");
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(KEY);
+  const body=JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",responseSchema:SCHEMA,temperature:0.2}});
+  for(let k=0;k<3;k++){
+    uso(model,true);const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body}),j=await r.json();
+    if(r.ok){
+      const t=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||"").join("");
+      if(!t)throw new Error("Resposta vazia. Tente de novo.");
+      return JSON.parse(t);
+    }
+    if((r.status===429||r.status===503)&&k<2){await new Promise(z=>setTimeout(z,2500*(k+1)));continue}
+    if(r.status===429)throw new Error("A cota do Gemini acabou por agora. Tente mais tarde ou amanhã.");throw new Error((j.error&&j.error.message)||"Erro "+r.status);
+  }
+}
+
+function dormir(ms){return new Promise(z=>setTimeout(z,ms))}
+async function viaGemini(u){
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(MODEL)+":generateContent?key="+encodeURIComponent(KEY);
+  const body=JSON.stringify({contents:[{parts:[{text:"Acesse este link e copie o texto completo da vaga, sem resumir, sem comentar e sem inventar nada: título, empresa, local, atividades, requisitos, documentos, benefícios, salário, prazo, etapas e a forma de candidatura, incluindo links e e-mails de candidatura escritos por extenso. Se não conseguir ler a página, responda apenas: FALHA.\nLink: "+u}]}],tools:[{url_context:{}}],generationConfig:{temperature:0}});
+  for(let k=0;k<2;k++){
+    uso(MODEL,true);const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body}),j=await r.json();
+    if(r.ok){
+      const c=j.candidates&&j.candidates[0],md=(c&&(c.urlContextMetadata||c.url_context_metadata))||{},um=md.urlMetadata||md.url_metadata||[];
+      if(um.length&&!um.some(x=>/SUCCESS/.test(x.urlRetrievalStatus||x.url_retrieval_status||"")))throw new Error("link");
+      const t=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join("").trim();
+      if(!t||/^FALHA\b/i.test(t))throw new Error("link");
+      return t;
+    }
+    if((r.status===429||r.status===503)&&k<1){await dormir(2500);continue}
+    throw new Error("link");
+  }
+}
+async function viaProxy(u){
+  const r=await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u));
+  if(!r.ok)throw new Error("proxy");
+  const h=(await r.text()).replace(/<\/(p|div|li|h[1-6]|tr)>|<br\s*\/?>/gi,"$&\n"),d=new DOMParser().parseFromString(h,"text/html");
+  d.querySelectorAll("script,style,nav,footer,header,noscript,svg,form").forEach(n=>n.remove());
+  d.querySelectorAll("a[href]").forEach(a=>{const hr=a.getAttribute("href")||"";if(/^(https?:|mailto:)/i.test(hr)&&a.textContent.trim()!==hr)a.textContent=a.textContent.trim()+" ("+hr+")"});
+  const el=d.querySelector(".post-body,article,main")||d.body;
+  return (el.textContent||"").replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n").trim();
+}
+async function extrairLink(u){
+  u=String(u||"").trim();
+  if(!/^https?:\/\/\S+$/i.test(u))throw new Error("Cole um link completo, começando com http:// ou https://");
+  let t="";
+  try{t=await viaGemini(u)}catch(_){}
+  if(!t||t.length<80){try{t=await viaProxy(u)}catch(_){}}
+  if(!t||t.length<80)throw new Error("Não consegui ler esse link (pode exigir login ou bloquear leitura). Abra a página, copie o texto da vaga e cole na caixa acima.");
+  return t.slice(0,15000);
+}
+$("lkb").onclick=async()=>{
+  const m=$("msg"),b=$("lkb"),o=b.textContent;m.textContent="";b.disabled=true;b.textContent="Lendo...";
+  try{$("src").value=await extrairLink($("lnk").value);salvarRasc()}catch(e){m.textContent=e.message||"Não foi possível ler o link."}
+  b.disabled=false;b.textContent=o;
+};
+
+function locais(t,h){
+  const w=[],txt=h.replace(/<[^>]+>/g,""),all=t+"\n"+txt;
+  [[/\bhaverão\b/i,'Confira "haverão": no sentido de existir, use "haverá".'],
+   [/\bexiste\s+(\d+\s+)?vagas\b/i,'"existe vagas": o correto é "existem vagas".'],
+   [/\b1\s+vagas\b/i,'"1 vagas": o correto é "1 vaga".'],
+   [/\b([2-9]|\d{2,})\s+vaga\b/i,'Número maior que 1 com "vaga" no singular.'],
+   [/\ba nível de\b/i,'"a nível de": prefira "em nível de" ou "quanto a".'],
+   [/\bafim de\b/i,'"afim de": o correto é "a fim de".'],
+   [/[ \t]+[,.;:!?]/,"Há espaço antes de pontuação."],
+   [/[,;:][^\s\d"')\]<]/,"Falta espaço depois de vírgula, ponto e vírgula ou dois-pontos."],
+   [/[^\n ] {2,}\S/,"Há espaços duplos no texto."],
+   [/\b([a-zà-ú]{2,})\s+\1\b/i,"Há palavra repetida em sequência."]
+  ].forEach(([re,msg])=>{if(re.test(all))w.push(msg)});
+  const sem=(h.match(/<li>[\s\S]*?<\/li>/g)||[]).filter(x=>!/[;.]\s*<\/li>$/.test(x));
+  if(sem.length)w.push(sem.length+(sem.length===1?" item de lista não termina":" itens de lista não terminam")+' com ";" ou ".".');
+  const ab=h.match(/^\s*<p>(A|O|As|Os)\s+<b>([^<]+)<\/b>\s+(está|estão)(?![a-zà-ú])/);
+  if(ab){
+    const pl=/^(As|Os)$/.test(ab[1]);
+    if(pl!==(ab[3]==="estão"))w.push('Na abertura, confira a concordância: "'+ab[1]+" "+ab[2]+" "+ab[3]+'".');
+    const tm=t.replace(/ - [^-]*$/,"").match(/.* (na|no|nas|nos) /),esp={A:"na",O:"no",As:"nas",Os:"nos"}[ab[1]];
+    if(tm&&tm[1]!==esp)w.push('A preposição do título ("'+tm[1]+'") não combina com o artigo da abertura ("'+ab[1]+'"). Confira.');
+  }
+  return w;
+}
+
+let fonte="";
+const NZ=t=>String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/https?:\/\/\S+|\S+@\S+/g," ").replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(Boolean);
+function originalidade(src,h){
+  const A=NZ(src),B=NZ(h.replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi," ").replace(/<a[^>]*>[\s\S]*?<\/a>/gi," ").replace(/<[^>]+>/g," "));
+  if(A.length<5||B.length<5)return null;
+  const S=new Set();for(let i=0;i+5<=A.length;i++)S.add(A.slice(i,i+5).join(" "));
+  let tot=0,hit=0;for(let i=0;i+5<=B.length;i++){tot++;if(S.has(B.slice(i,i+5).join(" ")))hit++}
+  let best=0,end=0,prev=new Array(A.length+1).fill(0);
+  for(let i=1;i<=B.length;i++){const cur=new Array(A.length+1).fill(0);for(let j=1;j<=A.length;j++){if(B[i-1]===A[j-1]){cur[j]=prev[j-1]+1;if(cur[j]>best){best=cur[j];end=i}}}prev=cur}
+  return{pct:Math.round(100*hit/Math.max(1,tot)),run:best,ex:B.slice(end-best,end).slice(0,14).join(" ")};
+}
+function medir(){
+  const ul=$("wl"),o=$("orm");ul.querySelectorAll("li.or").forEach(n=>n.remove());
+  const r=originalidade(fonte||$("src").value,$("h").value);
+  if(!r){o.textContent="Originalidade: sem texto da fonte para comparar.";o.className="cnt";$("wr").hidden=!ul.children.length;return}
+  const og=100-r.pct,ruim=og<70||r.run>=10,nv=og>=80?"ótima":og>=70?"aceitável":"baixa";
+  o.textContent="Originalidade: "+og+"% ("+nv+"). Maior trecho igual à fonte: "+r.run+(r.run===1?" palavra.":" palavras.");
+  o.className="cnt"+(ruim?" bad":"");
+  if(ruim){const li=document.createElement("li");li.className="or";li.textContent="Originalidade de "+og+"%: o texto está parecido demais com a fonte (maior trecho igual com "+r.run+" palavras: \u00AB"+r.ex+"\u00BB). Reescreva com outras palavras.";ul.appendChild(li)}
+  $("wr").hidden=!ul.children.length;
+}
+
+async function conferir(){
+  const ul=$("wl"),m=$("ltm"),b=$("ltb");
+  const plain=($("t").value+"\n"+$("h").value.replace(/<\/(p|li|h[1-6])>|<br\s*\/?>/gi,"$&\n").replace(/<[^>]+>/g,"")).replace(/&nbsp;/g," ").replace(/&amp;/g,"&");
+  b.disabled=true;m.textContent="Conferindo...";
+  try{
+    const r=await fetch("https://api.languagetool.org/v2/check",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({text:plain,language:"pt-BR"})});
+    if(!r.ok)throw new Error("lt");
+    const j=await r.json();
+    ul.querySelectorAll("li.lt").forEach(n=>n.remove());
+    const ms=(j.matches||[]).filter(x=>{
+      const it=(x.rule&&x.rule.issueType)||"",tx=plain.substr(x.offset,x.length);
+      if(/style|locale-violation|whitespace/.test(it))return false;
+      if(/[@\/\d]/.test(tx))return false;
+      if(/misspelling/.test(it)&&/^[A-ZÀ-Ú]/.test(tx))return false;
+      return true;
+    }).slice(0,12);
+    ms.forEach(x=>{
+      const li=document.createElement("li"),sg=(x.replacements||[]).slice(0,3).map(y=>y.value).join(", ");
+      li.className="lt";li.textContent="Ortografia/gramática: \u00AB"+plain.substr(x.offset,x.length)+"\u00BB. "+(x.shortMessage||x.message||"")+(sg?" Sugestão: "+sg+".":"");
+      ul.appendChild(li);
+    });
+    m.textContent=ms.length?ms.length+(ms.length===1?" possível erro":" possíveis erros")+" (veja o aviso no topo)":"Nenhum erro encontrado.";
+    $("wr").hidden=!ul.children.length;
+  }catch(_){m.textContent="Não foi possível conferir agora."}
+  b.disabled=false;
+}
+$("ltb").onclick=()=>{medir();conferir()};
+
+let mud=null;
+const HK="rv_hist",hist=()=>{try{return JSON.parse(ls.get(HK)||"[]")}catch(_){return[]}};
+const chave=l=>{const a=String(l).split(",").filter(x=>/^(empresa|cargo)-/i.test(x));return a.length>=2?a.map(x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim()).sort().join("|"):""};
+function salvarHist(p){const a=hist().filter(x=>x.t!==p.t);a.unshift({t:p.t,l:p.l,h:p.h,ts:Date.now()});ls.set(HK,JSON.stringify(a.slice(0,50)));renderHist()}
+function renderHist(){const a=hist(),d=$("hl");d.textContent="";if(!a.length){d.textContent="Nada guardado ainda.";return}a.forEach((x,i)=>{const r=document.createElement("div"),s=document.createElement("span"),b=document.createElement("button");r.className="row";s.textContent=x.t;s.style.flex="1";b.textContent="Abrir";b.dataset.i=i;r.append(s,b);d.appendChild(r)})}
+$("hl").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const x=hist()[+b.dataset.i];if(!x)return;$("t").value=x.t;$("l").value=x.l;$("h").value=x.h;cnt();setView(false);$("dsc").value=descricao(x.t,x.l,x.h);dn();$("wr").hidden=true;$("dfc").hidden=true;$("orm").textContent="";$("ltm").textContent="";$("res").hidden=false;$("t").scrollIntoView({behavior:"smooth"})};
+$("hcl").onclick=()=>{ls.set(HK,"[]");renderHist()};renderHist();
+
+function mudancas(a,b){const L=x=>(String(x.titulo||"")+"\n"+String(x.marcadores||"")+"\n"+String(x.html||"").replace(/<\/(p|li|h[1-6])>/gi,"\n").replace(/<[^>]+>/g,"")).split("\n").map(z=>z.trim()).filter(Boolean),A=L(a),B=L(b),sa=new Set(A),sb=new Set(B);return{del:A.filter(z=>!sb.has(z)),add:B.filter(z=>!sa.has(z))}}
+
+const UF={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
+const CAN={};["Vagas","Brasil","CLT","PJ","Tempo Integral","Part-Time","Estágio","Jovem Aprendiz","Trainee","Remoto","Híbrido","Temporário","Elegível PCD","verificada",...Object.values(UF)].forEach(x=>CAN[NZ(x).join(" ")]=x);CAN["pcd"]="Elegível PCD";CAN["pessoa com deficiencia"]="Elegível PCD";CAN["pessoas com deficiencia"]="Elegível PCD";
+function padronizar(m,w){
+  const out=[],seen=new Set();
+  m.split(",").forEach(x=>{
+    x=x.trim();if(!x)return;let y=x;const pm=x.match(/^([A-Za-zÀ-ú]+)-(.+)$/);
+    if(pm&&/^(cidade|empresa|cargo|salario|beneficios|vagas|expira)$/.test(NZ(pm[1]).join("")))y=NZ(pm[1]).join("")+"-"+pm[2].trim();
+    else if(UF[x])y=UF[x];else if(CAN[NZ(x).join(" ")])y=CAN[NZ(x).join(" ")];
+    if(y!==x)w.push('Etiqueta padronizada: "'+x+'" → "'+y+'".');
+    const kk=y.toLowerCase();if(seen.has(kk))return;seen.add(kk);out.push(y);
+  });
+  return out.join(",");
+}
+function dados(src,t,h){
+  if(!String(src).trim())return[];
+  const S=src.toLowerCase().replace(/\s+/g,""),txt=t+"\n"+h,miss=[],has=x=>S.includes(x.toLowerCase().replace(/\s+/g,""));
+  const nu=u=>u.toLowerCase().replace(/^https?:\/\/(www\.)?/,"").replace(/\/+$/,"");
+  (txt.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).forEach(x=>{if(!has(x))miss.push(x)});
+  (h.match(/href="https?:[^"]+"/g)||[]).forEach(x=>{const u=x.slice(6,-1);if(!S.includes(nu(u).replace(/\s+/g,"")))miss.push(u)});
+  (txt.match(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g)||[]).forEach(x=>{if(!has(x))miss.push(x)});
+  (txt.match(/R\$\s?[\d.,]*\d/g)||[]).forEach(x=>{if(!has(x))miss.push(x)});
+  return [...new Set(miss)].map(x=>"Dado que não aparece na fonte: "+x+". Confira se não foi inventado.");
+}
+
+/*NOVOS*/
+function prazo(m,h){
+  const hoje=new Date();hoje.setHours(0,0,0,0);const ds=[];
+  const e=m.match(/expira-(\d{2})-(\d{2})-(\d{4})/i);if(e)ds.push(new Date(+e[3],+e[2]-1,+e[1]));
+  (h.match(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g)||[]).forEach(x=>{const a=x.split("/").map(Number);ds.push(new Date(a[2],a[1]-1,a[0]))});
+  if(!ds.length)return[];const mx=ds.sort((a,b)=>b-a)[0];
+  return mx<hoje?["O prazo de inscrição ("+mx.toLocaleDateString("pt-BR")+") já passou. Confira antes de publicar."]:[];
+}
+function suspeita(src,h){
+  const tx=String(src)+"\n"+h.replace(/<[^>]+>/g," "),w=[];
+  [[/\b(taxa|pagamento|dep[oó]sito|pix|boleto|transfer[eê]ncia)\b[^.\n]{0,60}\b(inscri|vaga|treinamento|uniforme|kit|document|cadastro|sele[cç][aã]o)/i,"Parece pedir pagamento ou taxa do candidato. Vaga de verdade não cobra para participar."],
+   [/\b(inscri[cç][aã]o|cadastro|treinamento|uniforme|kit)\b[^.\n]{0,40}\b(pago|paga|cobrad|custo|valor de R\$)/i,"Fala em custo para inscrição, treinamento ou uniforme. Desconfie."],
+   [/\b(renda extra|trabalhe (de|em) casa|ganhe dinheiro)\b|\bganhe\b[^.\n]{0,25}R\$\s?\d[\d.]{3,}/i,"Promessa de ganhos fáceis ou renda extra. Confirme se a vaga é real."],
+   [/[\w.+-]+@(gmail|hotmail|outlook|yahoo|live)\.[a-z.]+/i,"A candidatura usa e-mail pessoal (Gmail, Hotmail etc.). Confirme se a empresa é real."]
+  ].forEach(([re,msg])=>{if(re.test(tx))w.push("Atenção, possível vaga suspeita: "+msg)});
+  return w;
+}
+function descricao(t,m,h){
+  const g=k=>{const x=m.split(",").find(z=>z.toLowerCase().startsWith(k+"-"));return x?x.slice(k.length+1):""};
+  const sal=g("salario"),ex=g("expira").replace(/-/g,"/");let d="Vaga: "+t+".";
+  [sal?" Salário: "+sal+".":"",ex?" Inscrições até "+ex+".":""," Veja os requisitos e como se candidatar."].forEach(x=>{if((d+x).length<=150)d+=x});
+  return d.slice(0,150);
+}
+function dadosFlyer(t,m,h){
+  const g=k=>{const x=m.split(",").find(z=>z.toLowerCase().startsWith(k+"-"));return x?x.slice(k.length+1):""};
+  const tm=t.match(/^(.*?) n[ao]s? (.+?) - (.+)$/),lk=(h.match(/href="([^"]+)"/)||[])[1]||"";
+  return ["Cargo: "+(g("cargo")||(tm&&tm[1])||""),"Empresa: "+(g("empresa")||(tm&&tm[2])||""),"Local: "+((tm&&tm[3])||g("cidade")),"Salário: "+g("salario"),"Benefícios: "+g("beneficios"),"Prazo: "+g("expira").replace(/-/g,"/"),"Link: "+lk,"Título: "+t].join("\n");
+}
+/*FIM*/
+const dn=()=>{$("dsn").textContent=$("dsc").value.length+" / 150. No Blogger: Configurações da postagem → Descrição da pesquisa."};
+$("dsc").oninput=dn;
+$("fly").onclick=async()=>{const b=$("fly"),o=b.textContent;try{await navigator.clipboard.writeText(dadosFlyer($("t").value,$("l").value,$("h").value));b.textContent="Copiado!"}catch(_){b.textContent="Não foi possível copiar"}setTimeout(()=>b.textContent=o,1500)};
+$("hbk").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(hist())],{type:"application/json"}));a.download="historico-vagas.json";document.body.appendChild(a);a.click();a.remove()};
+$("hrb").onclick=()=>$("hrs").click();
+$("hrs").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!Array.isArray(j))throw 0;
+    const ok=j.filter(x=>x&&typeof x.t==="string"&&typeof x.l==="string"&&typeof x.h==="string").map(x=>({t:x.t,l:x.l,h:x.h,ts:+x.ts||0})),seen=new Set(),all=[];
+    [...hist(),...ok].forEach(x=>{if(!seen.has(x.t)){seen.add(x.t);all.push(x)}});
+    ls.set(HK,JSON.stringify(all.sort((a,b)=>b.ts-a.ts).slice(0,50)));renderHist();$("msg").textContent=ok.length+" posts lidos da cópia."}
+  catch(_){$("msg").textContent="Arquivo de cópia inválido."}
+  e.target.value="";
+};
+
+function validar(r){
+  const w=[];
+  let m=String(r.marcadores||"").replace(/\s*,\s*/g,",").replace(/^,+|,+$/g,"");
+  m=padronizar(m,w);
+  if(m.length>200){const it=m.split(",");while(it.join(",").length>200&&it.length>5)it.pop();m=it.join(",");w.push("Os marcadores passavam de 200 caracteres e foram reduzidos. Confira o que saiu.")}
+  const t=String(r.titulo||"").trim(),h=String(r.html||"").trim();
+  if(!/^.+ (na|no|nas|nos) .+ - .+$/.test(t))w.push("O título está fora do formato \"Cargo na Empresa - Local\".");
+  if(!/^Vagas(,|$)/.test(m))w.push("Os marcadores não começam com \"Vagas\".");
+  if(/\[[^\]]*\]/.test(t+m+h))w.push("Sobrou texto entre colchetes no resultado.");
+  if(/\b(undefined|null|NaN)\b/.test(t+m+h))w.push("Apareceu \"undefined\" ou \"null\" no resultado.");
+  if(/cargos? de <b>\s*(Vários|Diversos)/i.test(h)||/^(Vários|Diversos)\b/i.test(t))w.push("\"Vários\" ou \"Diversos\" apareceu como nome de cargo.");
+  ["p","ul","li","h2","h3","b","a"].forEach(g=>{
+    const a=(h.match(new RegExp("<"+g+"[\\s>]","g"))||[]).length,b=(h.match(new RegExp("</"+g+">","g"))||[]).length;
+    if(a!==b)w.push("A tag <"+g+"> está aberta "+a+"x e fechada "+b+"x no HTML.");
+  });
+  if(/<li>\s*;?\s*<\/li>/.test(h))w.push("Há item de lista vazio no HTML.");
+  if(!/href=/.test(h))w.push("O HTML não tem link ou e-mail de candidatura.");
+  locais(t,h).forEach(x=>w.push(x));
+  (r.avisos||[]).forEach(a=>{if(a)w.push(String(a))});
+  return{t,m,h,w};
+}
+function cnt(){const n=$("l").value.length,c=$("n");c.textContent=n+" / 200 caracteres"+(n>200?" — acima do limite do Blogger":"");c.className="cnt"+(n>200?" bad":"")}
+$("l").oninput=cnt;
+function setView(ver){
+  const v=$("pv"),h=$("h"),b=$("tgl");
+  if(ver){
+    const cs=getComputedStyle(document.documentElement),c=n=>cs.getPropertyValue(n).trim();const sc=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+    v.onload=()=>{try{v.style.height=Math.max(160,v.contentDocument.documentElement.scrollHeight+8)+"px"}catch(_){}};
+    v.srcdoc='<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="'+sc+'"><style>html{color-scheme:'+sc+'}html,body{background:'+c("--card")+'}body{margin:0;padding:12px 14px;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:'+c("--tx")+'}b{font-weight:700}h2{font-size:1.15rem;margin:1.2em 0 .4em}h3{font-size:1.02rem;margin:1em 0 .3em}p{margin:.6em 0}ul{padding-left:20px}a{color:'+c("--ac")+'}</style>'+h.value;
+    v.hidden=false;h.hidden=true;b.textContent="Ver código";
+  }else{v.hidden=true;h.hidden=false;b.textContent="Ver texto"}
+}
+$("tgl").onclick=()=>setView($("pv").hidden);
+
+function show(r,extra,sem){
+  const v=validar(r);if(extra)v.w.unshift(extra);
+  const src0=fonte||$("src").value;dados(src0,v.t,v.h).forEach(x=>v.w.push(x));prazo(v.m,v.h).forEach(x=>v.w.push(x));suspeita(src0,v.h).forEach(x=>v.w.push(x));
+  if(!sem){const kv=chave(v.m),nt=NZ(v.t).join(" ");if(hist().some(x=>NZ(x.t).join(" ")===nt||(kv&&chave(x.l)===kv)))v.w.push("Já existe no histórico um post parecido (mesmo título ou mesma empresa e cargo). Confira para não publicar repetido.");salvarHist({t:v.t,l:v.m,h:v.h})}
+  const dl=$("dfl"),dc=$("dfc");dl.textContent="";
+  if(mud&&(mud.add.length||mud.del.length)){[["−",mud.del,"var(--err)"],["+",mud.add,"var(--ac)"]].forEach(([sg,ar,cor])=>ar.slice(0,30).forEach(z=>{const d=document.createElement("div");d.textContent=sg+" "+z;d.style.color=cor;dl.appendChild(d)}));dc.hidden=false}else dc.hidden=true;
+  $("t").value=v.t;$("l").value=v.m;$("h").value=v.h;cnt();setView(false);$("dsc").value=descricao(v.t,v.m,v.h);dn();$("ltm").textContent="";
+  const ul=$("wl");ul.textContent="";
+  v.w.forEach(x=>{const li=document.createElement("li");li.textContent=x;ul.appendChild(li)});
+  $("wr").hidden=!v.w.length;$("res").hidden=false;
+  medir();conferir();
+}
+
+$("go").onclick=async()=>{
+  const m=$("msg"),b=$("go");m.textContent="";
+  const L=$("lnk").value.trim();
+  if(!$("src").value.trim()&&!imgs.length&&!L){m.textContent="Cole o texto da vaga, um link ou anexe uma foto.";return}
+  b.disabled=true;b.textContent="Gerando...";
+  try{
+    if(!$("src").value.trim()&&!imgs.length&&L){b.textContent="Lendo o link...";$("src").value=await extrairLink(L);salvarRasc();b.textContent="Gerando..."}
+    let txt=$("src").value;if($("lmp").checked)txt=limpar(txt);
+    fonte=txt;
+    let r=await call([{text:pPrompt(txt)},...imgs]),extra="";
+    if($("rev").checked){
+      b.textContent="Revisando...";
+      const r1=r,RP=[{text:rPrompt(txt,r)},...imgs];mud=null;try{r=await call(RP,REVMODEL);mud=mudancas(r1,r)}catch(_){try{r=await call(RP,MODEL);mud=mudancas(r1,r)}catch(_2){extra="A revisão extra não foi concluída. Você está vendo a primeira versão."}}
+    }
+    show(r,extra);
+  }catch(e){m.textContent=e.message||"Não foi possível gerar agora."}
+  b.disabled=false;b.textContent="Gerar post";
+};
+$("clr").onclick=()=>{$("src").value="";$("lnk").value="";$("lks").value="";ls.set(DK,"");imgs=[];$("pic").value="";$("th").textContent="";$("res").hidden=true;$("msg").textContent=""};
+
+let falhos=[];
+$("lkg").onclick=async()=>{
+  const m=$("msg"),b=$("lkg"),us=$("lks").value.split(/\s+/).filter(x=>/^https?:\/\//i.test(x)).slice(0,10);
+  if(!us.length){m.textContent="Cole ao menos um link completo.";return}
+  $("lkr").hidden=true;falhos=[];
+  b.disabled=true;m.textContent="Este lote deve usar cerca de "+us.length*($("rev").checked?3:2)+" chamadas ao Gemini.";let ok=0,ult=null;const fal=[];
+  for(let i=0;i<us.length;i++){
+    b.textContent="Gerando "+(i+1)+"/"+us.length+"...";
+    try{
+      const txt=limpar(await extrairLink(us[i]));let r=await call([{text:pPrompt(txt)}]);
+      if($("rev").checked){const RP=[{text:rPrompt(txt,r)}];try{r=await call(RP,REVMODEL)}catch(_){try{r=await call(RP,MODEL)}catch(_2){}}}
+      const v=validar(r);fila.push({t:v.t,l:v.m,h:v.h});salvarHist({t:v.t,l:v.m,h:v.h});ult={r,txt};ok++;
+    }catch(e){fal.push(us[i])}
+    await dormir(1500);
+  }
+  if(ult){fonte=ult.txt;mud=null;show(ult.r,"","sem")}
+  $("qn").textContent="Fila: "+fila.length+(fila.length===1?" post":" posts");
+  m.textContent=ok+" de "+us.length+" prontos e na fila. Abra cada um no Histórico para revisar e depois toque em Baixar .xml."+(fal.length?" Falharam: "+fal.join(" "):"");
+  falhos=fal.slice();$("lkr").hidden=!falhos.length;
+  b.disabled=false;b.textContent="Gerar todos";
+};
+$("lkr").onclick=()=>{if(!falhos.length)return;$("lks").value=falhos.join("\n");salvarRasc();$("lkg").onclick()};
+
+const DK="rv_draft";
+function salvarRasc(){ls.set(DK,JSON.stringify({s:$("src").value,l:$("lnk").value,k:$("lks").value}))}
+["src","lnk","lks"].forEach(i=>$(i).addEventListener("input",()=>{clearTimeout(salvarRasc.t);salvarRasc.t=setTimeout(salvarRasc,400)}));
+try{const d=JSON.parse(ls.get(DK)||"null");if(d){$("src").value=d.s||"";$("lnk").value=d.l||"";$("lks").value=d.k||""}}catch(_){}
+
+const X=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/'/g,"&apos;").replace(/"/g,"&quot;");
+const cur=()=>({t:$("t").value.trim(),l:$("l").value.replace(/\s*,\s*/g,",").trim(),h:$("h").value});
+function xml(posts){
+  const bid=$("bid").value.replace(/\D/g,"")||"0",dr=$("drf").checked,now=new Date().toISOString(),t0=Date.now();
+  const es=posts.map((p,i)=>"<entry><id>tag:blogger.com,1999:blog-"+bid+".post-"+(t0+i)+"</id><blogger:type>POST</blogger:type><blogger:status>"+(dr?"DRAFT":"LIVE")+"</blogger:status><author><name>Carreiras Brasil</name></author><published>"+now+"</published><updated>"+now+"</updated><title type='text'>"+X(p.t)+"</title><content type='html'>"+X(p.h)+"</content>"+p.l.split(",").filter(Boolean).map(l=>"<category scheme='http://www.blogger.com/atom/ns#' term='"+X(l)+"'/>").join("")+"</entry>").join("");
+  return "<?xml version='1.0' encoding='UTF-8'?><feed xmlns='http://www.w3.org/2005/Atom' xmlns:blogger='http://schemas.google.com/blogger/2018'><id>tag:blogger.com,1999:blog-"+bid+"</id><updated>"+now+"</updated><title type='text'>Carreiras Brasil</title><generator version='7.00' uri='http://www.blogger.com'>Blogger</generator>"+es+"</feed>";
+}
+$("addq").onclick=()=>{fila.push(cur());salvarHist(cur());$("qn").textContent="Fila: "+fila.length+(fila.length===1?" post":" posts")};
+$("dlx").onclick=()=>{
+  const ps=fila.length?fila:[cur()];if(!fila.length)salvarHist(cur());
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([xml(ps)],{type:"application/xml"}));
+  a.download="vagas-blogger.xml";document.body.appendChild(a);a.click();a.remove();fila=[];$("qn").textContent="Fila: 0 posts";
+};
+document.addEventListener("click",async e=>{
+  const k=e.target.closest("[data-c]");if(!k)return;
+  try{await navigator.clipboard.writeText($(k.dataset.c).value);const o=k.textContent;k.textContent="Copiado!";setTimeout(()=>k.textContent=o,1200)}catch(_){}
+});
+</script>
+</body>
+</html>
