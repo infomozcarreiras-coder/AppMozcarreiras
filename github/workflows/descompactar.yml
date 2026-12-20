@@ -1,0 +1,22 @@
+name: Descompactar site
+on:
+  push:
+    paths: ['*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descompactar e publicar ficheiros
+        run: |
+          if ! ls *.zip >/dev/null 2>&1; then echo "sem zip"; exit 0; fi
+          unzip -o *.zip
+          rm -f *.zip
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Site actualizado a partir do zip" || echo "nada a alterar"
+          git push
