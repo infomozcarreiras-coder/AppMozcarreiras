@@ -1,6 +1,6 @@
 /* Moz Carreiras · service worker
    Para publicar uma versão nova, mude VERSION (ex.: 'v2'). */
-const VERSION = 'v17';
+const VERSION = 'v18';
 const STATIC = 'moz-static-' + VERSION;
 const RUNTIME = 'moz-runtime-' + VERSION;
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
