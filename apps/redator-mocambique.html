@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8">
+<title>Redator de Vagas · Moz Carreiras</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1b2a22;--mut:#5f6f66;--ac:#0b7a43;--ac2:#e8f3ec;--bd:#d9e0db;--err:#b3261e;--wn:#8a5a00;--wnbg:#fff4d6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--card:#1b2420;--tx:#e8efe9;--mut:#9fb0a5;--ac:#4cc38a;--ac2:#1f3329;--bd:#2d3b34;--err:#f2b8b5;--wn:#f5d58a;--wnbg:#3a3014;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121815;--card:#1b2420;--tx:#e8efe9;--mut:#9fb0a5;--ac:#4cc38a;--ac2:#1f3329;--bd:#2d3b34;--err:#f2b8b5;--wn:#f5d58a;--wnbg:#3a3014;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+input[type=text],textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+textarea{resize:vertical}
+#src{min-height:180px}
+.mono{font:.9rem/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--ac2)!important}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px}
+button.main{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600;padding:11px 18px}
+button:disabled{opacity:.6;cursor:wait}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.opt{display:flex;gap:6px;align-items:center;font-size:.92rem;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-top:14px}
+.card h2{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ac);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2 button{font-size:.8rem;padding:5px 10px;text-transform:none;letter-spacing:0}
+.card.wn{background:var(--wnbg);border-color:var(--wn)}.card.wn h2{color:var(--wn)}
+.card.wn ul{margin:0;padding-left:18px}
+.cnt{font-size:.82rem;color:var(--mut);margin-top:6px}.cnt.bad{color:var(--err)}
+#msg{margin-top:12px;color:var(--err);font-size:.92rem}
+a.btn{text-decoration:none;display:inline-block;border-radius:10px;border:1px solid var(--bd);padding:11px 18px;background:var(--card);color:var(--tx)}a.btn.main{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Redator de Vagas · Moz Carreiras</h1>
+<div class="row" style="margin:0 0 10px"><span class="cnt" id="uso"></span><input type="number" id="lim" min="1" inputmode="numeric" placeholder="Limite diário" style="width:130px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)"><button type="button" id="chv">Chave</button></div>
+<p class="sub">Cole o texto da vaga, um link ou anexe uma foto.</p>
+<textarea id="src" placeholder="Cole aqui o texto da vaga..."></textarea>
+<div class="row"><input type="text" id="lnk" inputmode="url" placeholder="Ou cole o link da vaga (https://...)" style="flex:1;min-width:200px"><button type="button" id="lkb">Extrair do link</button></div>
+<div class="row"><button type="button" onclick="$('pic').click()">Anexar foto da vaga</button><input id="pic" type="file" accept="image/*" multiple hidden><span class="cnt" id="th"></span></div>
+<details class="opt"><summary>Gerar vários links de uma só vez</summary><textarea id="lks" rows="4" placeholder="Um link por linha (até 10)"></textarea><div class="row"><button type="button" id="lkg">Gerar todos</button><button type="button" id="lkr" hidden>Tentar de novo os que falharam</button></div></details>
+<label class="opt"><input type="checkbox" id="ctx" checked> Incluir dicas de candidatura e perguntas frequentes</label>
+<label class="opt"><input type="checkbox" id="lmp" checked> Limpar o texto colado (emojis, divulgação, repetições)</label>
+<label class="opt"><input type="checkbox" id="rev" checked> Revisão extra de gramática (mais lenta)</label>
+<div class="row"><button class="main" id="go">Gerar publicação</button><button id="clr">Limpar</button></div>
+<div id="msg"></div>
+<div id="res" hidden>
+  <div class="card wn" id="wr" hidden><h2>Verifique antes de publicar</h2><ul id="wl"></ul></div>
+  <details class="card" id="dfc" hidden><summary>O que a revisão mudou</summary><div id="dfl" class="cnt"></div></details>
+  <div class="card"><h2>Bloco 1 · Título <button data-c="t">Copiar</button></h2><input type="text" id="t"></div>
+  <div class="card"><h2>Bloco 2 · Etiquetas <button data-c="l">Copiar</button></h2><textarea class="mono" id="l" rows="3"></textarea><div class="cnt" id="n"></div></div>
+  <div class="card"><h2>Bloco 3 · Código HTML <span><button type="button" id="tgl">Ver texto</button> <button data-c="h">Copiar</button></span></h2><textarea class="mono" id="h" rows="16"></textarea><iframe id="pv" hidden sandbox="allow-same-origin allow-popups" title="Pré-visualização do texto" style="width:100%;height:420px;border:1px solid var(--bd);border-radius:10px;background:var(--card)"></iframe><div class="row"><button type="button" id="ltb">Verificar ortografia</button><span class="cnt" id="ltm"></span></div><div class="cnt" id="orm"></div></div>
+  <div class="card"><h2>Bloco 4 · Descrição para pesquisa <button data-c="dsc">Copiar</button></h2><textarea class="mono" id="dsc" rows="3" maxlength="150"></textarea><div class="cnt" id="dsn"></div><div class="row"><button type="button" id="fly">Copiar dados para flyer</button></div></div>
+  <div class="card"><h2>Importar no Blogger (.xml)</h2>
+    <label class="opt" style="margin-top:0"><input type="checkbox" id="drf" checked> Importar como rascunho</label>
+    <div class="row"><button type="button" id="addq">Adicionar à fila</button><button class="main" type="button" id="dlx">Descarregar .xml</button></div>
+    <div class="cnt" id="qn">Fila: 0 publicações</div>
+    <div class="cnt">Blogger (versão para computador): Definições → Gerir blogue → Importar conteúdo.</div>
+  </div>
+  <div class="card"><h2>Publicar no Blogger</h2>
+    <input type="text" id="bid" inputmode="numeric" placeholder="ID do blogue">
+    <div class="row"><a id="bgo" class="btn main" href="https://www.blogger.com/" target="_blank" rel="noopener">Abrir nova publicação no Blogger</a></div>
+  </div>
+</div>
+<div class="card" id="hc"><h2>Histórico (últimos 50) <button type="button" id="hcl">Limpar</button></h2><div id="hl"></div><div class="row"><button type="button" id="hbk">Descarregar cópia</button><button type="button" id="hrb">Restaurar cópia</button><input type="file" id="hrs" accept=".json,application/json" hidden></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const BLOG="";
+const KEYNAME="gemini_key";
+const getKey=(forcar)=>{let k=forcar?"":(ls.get(KEYNAME)||"").trim();if(!k){k=(prompt("Cole a sua chave da API do Gemini (começa por AIza… ou AQ.…). Fica guardada só neste aparelho.")||"").trim();if(k)ls.set(KEYNAME,k)}return k};
+const urlGemini=model=>{const k=getKey();if(!k)throw new Error("Falta a chave do Gemini. Toque em «Chave» no topo e cole a chave.");return "https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(k)};
+const chaveInvalida=j=>{const m=(j&&j.error&&j.error.message)||"";if(/API key|API_KEY/i.test(m)){ls.set(KEYNAME,"");return true}return false};
+const MODEL="gemini-2.5-flash",REVMODEL="gemini-2.5-pro";
+const ST1='font-weight: 800; font-size: 1.05em; color: #005944; text-transform: uppercase; margin-top: 14px; margin-bottom: 10px;';
+const ST2='background-color: #fef2f2; border-left: 4px solid #ef4444; padding: 12px 16px; margin: 16px 0; border-radius: 6px; color: #991b1b; font-weight: 700;';
+const ST3='font-style: italic; color: #64748b; font-size: 0.9em;';
+const AL0='O portal Moz Carreiras lembra que entidades sérias nunca cobram taxas em nenhuma fase do processo de recrutamento.';
+const NOTA='*Nota: O Moz Carreiras é um portal informativo e não faz a gestão deste processo selectivo. Qualquer dúvida sobre a vaga deve ser direcionada aos canais oficiais da entidade empregadora.*';
+const AP=(ins,val,alr)=>'\n\n<h2>Como candidatar-se</h2>\n'+ins+'\n<p style="'+ST1+'">📅 DATA DE VALIDADE: '+val+'</p>\n<div style="'+ST2+'">⚠️ Alerta de Segurança: '+AL0+' '+alr+'</div>\n<p style="'+ST3+'">'+NOTA+'</p>';
+const RULES=`Assume o papel de redactor de recrutamento em português de Moçambique (norma moçambicana, com a grafia anterior ao Acordo Ortográfico de 1990) para o portal "Moz Carreiras". Vais receber o texto de uma vaga e deves devolver SOMENTE um JSON com as chaves "titulo", "marcadores" e "html".
+
+titulo: apenas "[Cargo] na [Empresa] - [Cidade/Distrito, Província ou Remoto]".
+
+marcadores: gera apenas a linha de etiquetas (Tags/Labels) do portal "Moz Carreiras" com base na vaga fornecida, seguindo exactamente este formato e ordem (não escrevas o prefixo "Tags:"):
+Empresa-[Nome-da-Empresa],expira-[DD-MM-AAAA],Função-[Cargo],[Localização/Distrito],[Província],[Modalidade],Vagas,vagas-[NN]
+Exemplo: Empresa-Padaria-Pão-Quente,expira-20-01-2027,Função-Auxiliar-Administrativo,Matola,Maputo,Tempo-Inteiro,Vagas,vagas-02
+
+Regras das etiquetas:
+- Substitui os espaços dentro de cada etiqueta por hífen (-).
+- Usa o formato de data DD-MM-AAAA (ex.: expira-15-01-2027). Se não houver prazo no anúncio, omite a etiqueta de expiração.
+- Usa dois dígitos para o número de vagas (ex.: vagas-01, vagas-04, vagas-30). Se o anúncio não indicar o número de vagas, omite a etiqueta vagas-[NN]; nunca inventes.
+- Funções: com 1 ou 2 funções, usa uma etiqueta Função-[Cargo] por função. Com mais de 2 funções, escreve apenas uma etiqueta: Função-varias.
+- Distritos/localizações: com 1 ou 2, usa uma etiqueta por local. Com mais de 2, escreve apenas uma etiqueta: varios. Se houver várias províncias, escreve apenas a etiqueta: varias.
+- Província (nomes exactos): Cidade-de-Maputo, Maputo, Gaza, Inhambane, Sofala, Manica, Tete, Zambézia, Nampula, Cabo-Delgado, Niassa. Se a vaga for para todo o país, usa a etiqueta Nacional no lugar da localização e omite a província.
+- Modalidade (só se constar da fonte): Tempo-Inteiro, Part-Time, Estágio, Contrato, Temporário, Remoto, Híbrido, Voluntariado.
+- Não repitas etiquetas iguais (ex.: cidade com o mesmo nome da província).
+- Mantém as etiquetas separadas apenas por vírgula, SEM espaço antes nem depois da vírgula (ex.: Matola,Maputo,Tempo-Inteiro,Vagas).
+- A linha inteira deve ter no máximo 200 caracteres. Se passar, corta primeiro a modalidade e a localização.
+- Salário e benefícios não vão nas etiquetas.
+
+html: apenas este HTML limpo (sem citações e sem parênteses rectos):
+<p>[ABERTURA: 2 a 3 frases, conforme as regras de abertura]</p>
+
+<h2>Responsabilidades e atribuições</h2>
+<ul>
+  <li>[Actividade];</li>
+</ul>
+
+<h2>Requisitos</h2>
+<ul>
+  <li>[Requisito];</li>
+</ul>
+
+<h2>Documentos necessários</h2>
+<ul>
+  <li>[Documento];</li>
+</ul>
+
+<h2>Salário e benefícios</h2>
+<ul>
+  <li>[Salário ou benefício];</li>
+</ul>
+
+<h2>Como candidatar-se</h2>
+<p>[Instruções claras e exactas de submissão, adaptadas ao canal indicado no anúncio: link oficial com target="_blank" rel="noopener noreferrer", endereço de e-mail em destaque ou local físico com horário de entrega, contactos oficiais e eventuais etapas do processo selectivo.]</p>
+<p style="${ST1}">📅 DATA DE VALIDADE: [DATA EM MAIÚSCULAS OU "NÃO ESPECIFICADA (CANDIDATURAS ABERTAS)"]</p>
+<div style="${ST2}">⚠️ Alerta de Segurança: ${AL0} [Se o anúncio mencionar alguma taxa de ficha presencial, alertar o candidato para confirmar directamente na sede oficial e nunca transferir via M-Pesa/e-Mola para números particulares. Se não houver taxa, instruir a rejeitar e denunciar qualquer pedido de pagamento.]</div>
+<p style="${ST3}">${NOTA}</p>
+
+Norma e correcção obrigatórias (referência: português formal de Moçambique):
+- O texto final deve sair sem qualquer erro ortográfico, de concordância (verbal e nominal), de acentuação, de pontuação, de crase, de regência ou de contracção. Não entregues rascunhos nem texto por rever.
+- A norma de referência é o português formal de Moçambique, escrito segundo a grafia anterior ao Acordo Ortográfico de 1990 (consoantes mudas mantidas: actividade, selectivo, exacto, directo, projecto, objectivo, contacto, recepção, correcto, facto, acto, óptimo). Não uses grafias do Brasil nem expressões brasileiras (time, celular, ônibus, café da manhã, você, a gente, gerenciar, deletar, etc.) nem o gerúndio no lugar de "a" + infinitivo.
+- Antes de devolver o JSON, faz uma revisão final completa de título, etiquetas, parágrafos, listas, instruções de candidatura, alerta e nota: lê palavra a palavra, confirma a grafia de cada palavra (incluindo acentos e hífenes), corrige toda a concordância e substitui qualquer termo informal por um termo formal. Só devolves o JSON depois de esta revisão não encontrar nenhum erro.
+- Mantém exactamente como na fonte apenas nomes próprios, siglas, valores, datas, links, e-mails e contactos; o restante texto escreve-se sempre sem erros e na norma acima.
+
+Regras de ouro:
+- 100% português de Moçambique. Vocabulário: equipa, telemóvel, currículo (ou CV), 12.ª classe / ensino secundário, ensino técnico-profissional, licenciatura, registo, habilitações literárias, Bilhete de Identidade (BI), NUIT, meticais (MT). Usa sempre o vocabulário moçambicano (telemóvel, equipa, ensino secundário, registo, autocarro, formação, carta de condução). Sintaxe: usa "a" + infinitivo em vez do gerúndio ("está a recrutar", "estão a decorrer"; nunca "está recrutando") e a colocação dos pronomes à moda moçambicana, depois do verbo no imperativo e nas afirmativas ("candidate-se", "encontra-se aberto", "envie-nos"; nunca "se candidate", "me envie").
+- Grafia anterior ao Acordo Ortográfico de 1990: actividades, selectivo, exacto, directamente, projecto, objectivo, contacto, recepção, correcto, director.
+- Registo: português formal de Moçambique, no estilo de um comunicado ou anúncio institucional. Usa frases completas, vocabulário administrativo e tratamento impessoal; evita "você", a segunda pessoa, o imperativo informal, a gíria, as expressões coloquiais, as abreviaturas de mensagens (vc, tb, pra, tá), os pontos de exclamação e os emojis. Usa o imperativo formal (envie, consulte, candidate-se, aceda) ou a terceira pessoa ("o candidato deve", "os interessados devem").
+- Abertura: segue as regras de abertura das regras adicionais e respeita sempre a norma culta: usa o artigo, a preposição e o verbo conforme o nome da empresa (ex.: "A Vodacom está", "O Millennium bim está", "As Lojas Bela Vista estão", "Os Correios de Moçambique estão"; "na Vodacom", "no Millennium bim", "nas Lojas Bela Vista", "nos Correios de Moçambique"). Prevalece o género e o número da palavra principal do nome (o banco, a loja, a rede, o grupo).
+- Antes de responder, relê cada frase e corrige: a concordância verbal (sujeito e verbo no mesmo número e pessoa, incluindo sujeitos compostos e colectivos); a concordância nominal (artigo, nome, adjectivo e particípio no mesmo género e número); as contracções e preposições (do/da, no/na, ao/à, pelo/pela); a crase ("candidate-se à vaga", "às vagas"); a regência verbal e nominal; a pontuação; a acentuação; e a coerência dos tempos verbais. Usa "há" no sentido de existir (nunca "haverão", "haviam" nem "existe vagas") e flexiona o número: "1 vaga", "2 vagas", "as candidaturas estão abertas". Distingue "a" de "há", "mas" de "mais" e "porque", "por que", "porquê" e "por quê". Mantém a mesma forma verbal nos itens de cada lista, sem misturar infinitivo e presente.
+- Vaga com vários cargos: nunca escrevas "Vários" nem "Diversos" como se fosse o nome do cargo. Se a fonte listar os cargos, a abertura fala das vagas no plural e destaca os cargos em <b>negrito</b>. Se a fonte não listar os cargos, escreve "diversos cargos" e não inventes nomes. Com um único cargo, a abertura fala de uma vaga no singular.
+- Com vários cargos: título "Vagas para [Cargo 1], [Cargo 2] e [Cargo 3] na [Empresa] - [Local]" (ou "Vagas abertas na [Empresa] - [Local]" se não houver lista); quando as actividades ou os requisitos forem diferentes por cargo, coloca <h3>[Cargo]</h3> antes de cada <ul>; no link final, "Clique aqui e candidate-se às vagas na [Empresa]".
+- Nunca inventes dados que não estejam na fonte.
+- Inclui o bloco "Documentos necessários" apenas se a vaga exigir documentos específicos.
+- Inclui o bloco "Salário e benefícios" apenas se a fonte indicar salário ou benefícios (valores exactos, em MT). Omite-o se o salário for "a combinar" e não houver benefícios.
+- Em "Como candidatar-se": se houver link, usa <a href="[URL]" target="_blank" rel="noopener noreferrer">Clique aqui e candidate-se à vaga de [Cargo]</a>; se for por e-mail, escreve o endereço em destaque, <a href="mailto:[EMAIL]" target="_blank" rel="noopener noreferrer"><b>[EMAIL]</b></a>; se for presencial, indica o local físico, o horário de entrega e os contactos oficiais. Se houver prazo, indica-o em <b>negrito</b> no início das instruções. Se a fonte descrever etapas do processo selectivo, resume-as num parágrafo curto, nomeando cada etapa de forma concreta e pela ordem em que ocorre (por exemplo: "O processo de selecção inclui análise documental, entrevista e prova prática. Apenas os candidatos pré-seleccionados serão contactados."). Nunca uses frases vagas ou incompletas como "o processo prevê a selecção de candidatos para as fases seguintes", "seguem-se as fases seguintes" ou "haverá outras etapas": diz sempre quais são as etapas (análise documental, teste escrito, entrevista, prova prática, exame médico, etc.), quem avança para cada uma e, quando a fonte o disser, como os candidatos serão contactados e em que data ou local decorrem. Se a fonte apenas referir que haverá selecção, sem indicar as etapas, escreve apenas que os candidatos pré-seleccionados serão contactados, e acrescenta o facto em falta em "avisos"; se a fonte não disser nada sobre o processo, omite esta frase e não inventes etapas. Se não houver link, e-mail nem local de entrega na fonte, não inventes nenhum.
+- A linha "DATA DE VALIDADE" é obrigatória: escreve a data por extenso e em maiúsculas (ex.: 20 DE JANEIRO DE 2027) ou "NÃO ESPECIFICADA (CANDIDATURAS ABERTAS)".
+- O alerta de segurança e a nota final são obrigatórios e mantêm-se com o texto exacto do modelo; só o que está entre parênteses rectos no alerta se adapta à vaga.`;
+const EXTRA=`Regras adicionais:
+- Contexto moçambicano: o público são candidatos em Moçambique. Localização: Matola, Boane, Marracuene, Namaacha, Moamba e Manhiça pertencem à província de Maputo; a cidade de Maputo (bairros e distritos urbanos como Polana, Sommerschield, Alto-Maé, Malhangalene, Costa do Sol) usa a etiqueta Cidade-de-Maputo. Mantém bairros, avenidas e topónimos exactamente como na fonte. Moeda: meticais (MT); se a fonte indicar USD, EUR ou ZAR, mantém a moeda original e nunca converte. Telefones: mantém o indicativo +258 e os números como na fonte. Habilitações: usa 7.ª, 9.ª, 10.ª e 12.ª classe, ensino técnico-profissional, nível médio, bacharelato, licenciatura e mestrado. Documentos habituais: BI, NUIT, certificado de habilitações, registo criminal, atestado médico, carta de condução. Sector público: concurso público, anúncio de admissão, edital, Ministério, Direcção Provincial, Serviço Distrital, Conselho Municipal, Governo do Distrito. Se a fonte exigir inglês ou uma língua local (changana, ronga, macua, sena, ndau, nyanja, etc.), mantém essa exigência. Pagamentos móveis a citar no alerta: M-Pesa, e-Mola e mKesh.
+- No título, usa a preposição com artigo conforme o nome da empresa: na, no, nas ou nos (ex.: "na Padaria Pão Quente", "no Banco Alfa", "nos Supermercados Boa Compra"). No link final, usa o mesmo critério ("às vagas na/no/nas/nos [Empresa]").
+- Omite por completo a secção (título e lista) cujo conteúdo a fonte não traz, em vez de preencher com texto genérico. As secções "Como candidatar-se", data de validade, alerta e nota nunca se omitem.
+- Inclui também a chave "avisos": lista de frases curtas a dizer o que a fonte não informa ou o que ficou incerto (prazo, link ou e-mail de candidatura, salário, localização, número de vagas, actividades, requisitos). Usa lista vazia se nada faltar.
+- Originalidade: reescreve actividades, requisitos, documentos e etapas com palavras diferentes das da fonte (sinónimos, outra ordem das ideias, frases curtas e directas), sem copiar frases inteiras nem sequências longas de palavras do texto original. Não mudes o sentido e não acrescentes informação.
+- Dados exactos: mantém exactamente como estão na fonte nomes de empresas, cargos, valores, datas, prazos, links, e-mails e contactos. Só o texto corrido pode ser reescrito.
+- Abertura (primeiro parágrafo): escreve 2 a 3 frases que reúnam os principais dados da vaga: a empresa e o cargo (ambos em <b>negrito</b>), o local (cidade ou distrito e província) e, quando a fonte os trouxer, o prazo de candidatura, o número de vagas, o regime (tempo inteiro, estágio, contrato), a área ou o sector, o requisito principal (habilitações literárias ou formação mínima) e o público a quem a vaga se destina (estudantes, finalistas, jovens licenciados, pessoas com deficiência). Omite o que a fonte não disser, sem inventar. Na abertura, escreve à moçambicana: indica o local pela divisão administrativa de Moçambique, com o distrito e a província (ex.: "na Matola, província de Maputo"; a cidade de Maputo tem estatuto de província, por isso escreve "na cidade de Maputo", nunca "província da Cidade de Maputo"); se a vaga for para todo o país, escreve "a nível nacional"; nomeia as habilitações com os termos moçambicanos (7.ª, 9.ª, 10.ª ou 12.ª classe, ensino técnico-profissional, nível médio, bacharelato, licenciatura, mestrado) e nunca com termos brasileiros ou portugueses (ensino fundamental, ensino médio, graduação, secundário complementar); nas vagas do Estado, nomeia a instituição e o procedimento (concurso público, anúncio de admissão); nas vagas de organizações não governamentais, agências das Nações Unidas e consultorias, indica o tipo de vínculo (contrato, consultoria) e refere os termos de referência quando a fonte os mencionar; se a fonte exigir inglês ou uma língua local, refere-o. Não uses fórmula fixa: muda a construção de uma publicação para outra, começando umas vezes pela empresa, outras pelo cargo, pelo local, pelo público a quem a vaga se destina ou pelo prazo (por exemplo: "A [Empresa] anuncia a abertura de [N] vagas para o cargo de [Cargo], em [Local]...", "Encontra-se aberto, na [Empresa], o recrutamento para o cargo de [Cargo]...", "Estão abertas, até [data], as candidaturas ao cargo de [Cargo] na [Empresa]...", "A [Empresa] informa que se encontra a recrutar..."). Estes exemplos servem só de inspiração: não os copies à letra nem repitas a mesma construção. Não uses "está com oportunidade aberta" nem "Consulte abaixo todas as informações" como fórmula; se quiseres convidar à leitura, usa uma frase curta e diferente de cada vez. Tom formal e institucional, em terceira pessoa e voz impessoal, como num comunicado oficial: não interpeles o leitor (nada de "Quem procura…", "Já pensou…", "Se és…"), não uses linguagem coloquial, perguntas, exclamações nem exageros (nada de "excelente oportunidade", "não perca" ou "venha fazer parte"). Prefere verbos como anunciar, informar, abrir, encontrar-se aberto, aceitar candidaturas e decorrer. O salário fica no bloco próprio, não na abertura.
+- Datas por extenso: escreve os meses com inicial maiúscula (ex.: 20 de Janeiro de 2027, 15 de Fevereiro de 2027), em todo o texto, incluindo o negrito das instruções de candidatura.
+- Os exemplos abaixo mostram apenas o formato e o estilo. Não copies os dados deles nem a redacção deles à letra.`;
+const EX=[
+{entrada:"Auxiliar Administrativo - Padaria Pão Quente - Matola, Maputo. Contrato a tempo inteiro. 2 vagas. Salário 12.000 MT. Benefícios: subsídio de transporte e almoço. Actividades: atender clientes; organizar o stock. Requisitos: 12.ª classe completa; experiência anterior é uma vantagem. Enviar CV para rh@paoquente.co.mz até 20/01/2027.",
+ saida:{titulo:"Auxiliar Administrativo na Padaria Pão Quente - Matola",
+ marcadores:"Empresa-Padaria-Pão-Quente,expira-20-01-2027,Função-Auxiliar-Administrativo,Matola,Maputo,Tempo-Inteiro,Vagas,vagas-02",
+ html:'<p>A <b>Padaria Pão Quente</b> anuncia a abertura de 2 vagas para o cargo de <b>Auxiliar Administrativo</b>, em regime de tempo inteiro, na Matola, província de Maputo. As vagas exigem a 12.ª classe completa, sendo a experiência anterior uma vantagem. As candidaturas são aceites até 20 de Janeiro de 2027.</p>\n\n<h2>Responsabilidades e atribuições</h2>\n<ul>\n  <li>Atender os clientes;</li>\n  <li>Organizar o stock;</li>\n</ul>\n\n<h2>Requisitos</h2>\n<ul>\n  <li>12.ª classe completa;</li>\n  <li>Experiência anterior é uma vantagem;</li>\n</ul>\n\n<h2>Salário e benefícios</h2>\n<ul>\n  <li>Salário: 12.000 MT;</li>\n  <li>Subsídio de transporte e almoço;</li>\n</ul>'+AP('<p><b>Candidaturas até 20 de Janeiro de 2027</b>. Para participar, envie o seu CV para o e-mail <a href="mailto:rh@paoquente.co.mz" target="_blank" rel="noopener noreferrer"><b>rh@paoquente.co.mz</b></a>.</p>','20 DE JANEIRO DE 2027','Se alguém lhe pedir qualquer pagamento para participar neste processo, rejeite o pedido e denuncie.'),
+ avisos:[]}},
+{entrada:"Supermercados Boa Compra recruta na Beira, Sofala: Repositor, Operador de Caixa e Talhante. Exigência: 9.ª classe completa. Candidaturas em https://boacompra.co.mz/trabalhe-connosco",
+ saida:{titulo:"Vagas para Repositor, Operador de Caixa e Talhante nos Supermercados Boa Compra - Beira",
+ marcadores:"Empresa-Supermercados-Boa-Compra,Função-varias,Beira,Sofala,Vagas",
+ html:'<p>Encontra-se aberto o recrutamento, nos <b>Supermercados Boa Compra</b>, para os cargos de <b>Repositor</b>, <b>Operador de Caixa</b> e <b>Talhante</b>, na Beira, província de Sofala. Exige-se a 9.ª classe completa. As candidaturas permanecem abertas.</p>\n\n<h2>Requisitos</h2>\n<ul>\n  <li>9.ª classe completa;</li>\n</ul>'+AP('<p>Para participar, clique no link abaixo, aceda à página de candidaturas no site da empresa e submeta a sua candidatura.</p>\n<p><a href="https://boacompra.co.mz/trabalhe-connosco" target="_blank" rel="noopener noreferrer">Clique aqui e candidate-se às vagas nos Supermercados Boa Compra</a></p>','NÃO ESPECIFICADA (CANDIDATURAS ABERTAS)','Se alguém lhe pedir qualquer pagamento para participar neste processo, rejeite o pedido e denuncie.'),
+ avisos:["A fonte não informa as actividades dos cargos.","A fonte não informa o prazo de candidatura.","A fonte não informa o número de vagas."]}},
+{entrada:"Lojas Bela Vista abre vaga de estágio em Administração em Nampula. Bolsa de 8.000 MT e subsídio de transporte. Requisitos: estudante de nível superior em Administração ou áreas afins; conhecimentos básicos de Excel. Actividades: apoiar as rotinas administrativas e organizar folhas de cálculo. Candidaturas até 15/02/2027 em https://belavista.co.mz/carreiras",
+ saida:{titulo:"Estágio em Administração nas Lojas Bela Vista - Nampula",
+ marcadores:"Empresa-Lojas-Bela-Vista,expira-15-02-2027,Função-Estágio-em-Administração,Nampula,Estágio,Vagas",
+ html:'<p>As <b>Lojas Bela Vista</b> informam que se encontra aberta uma vaga de <b>Estágio em Administração</b>, em Nampula, destinada a estudantes de nível superior em Administração ou áreas afins, com conhecimentos básicos de Excel. As candidaturas são aceites até 15 de Fevereiro de 2027.</p>\n\n<h2>Responsabilidades e atribuições</h2>\n<ul>\n  <li>Dar apoio às rotinas administrativas;</li>\n  <li>Organizar folhas de cálculo;</li>\n</ul>\n\n<h2>Requisitos</h2>\n<ul>\n  <li>Ser estudante de nível superior em Administração ou áreas afins;</li>\n  <li>Ter conhecimentos básicos de Excel;</li>\n</ul>\n\n<h2>Salário e benefícios</h2>\n<ul>\n  <li>Bolsa de estágio: 8.000 MT;</li>\n  <li>Subsídio de transporte;</li>\n</ul>'+AP('<p><b>Candidaturas até 15 de Fevereiro de 2027</b>. Para participar, clique no link abaixo, aceda à página de carreiras no site da empresa e submeta a sua candidatura.</p>\n<p><a href="https://belavista.co.mz/carreiras" target="_blank" rel="noopener noreferrer">Clique aqui e candidate-se à vaga de Estágio em Administração</a></p>','15 DE FEVEREIRO DE 2027','Se alguém lhe pedir qualquer pagamento para participar neste processo, rejeite o pedido e denuncie.'),
+ avisos:["A fonte não informa o número de vagas."]}},
+{entrada:"Clínica Vida Plena precisa de Assistente de Atendimento em Quelimane, Zambézia. 1 vaga, contrato. Actividades: atendimento aos pacientes, apoio à recepção e marcação de consultas. Exige 12.ª classe e boa comunicação. Entregar a candidatura na sede da clínica, Av. Samora Machel, de segunda a sexta, das 8h às 15h, até 30/01/2027. Ficha de inscrição: 200 MT.",
+ saida:{titulo:"Assistente de Atendimento na Clínica Vida Plena - Quelimane",
+ marcadores:"Empresa-Clínica-Vida-Plena,expira-30-01-2027,Função-Assistente-de-Atendimento,Quelimane,Zambézia,Contrato,Vagas,vagas-01",
+ html:'<p>Estão abertas, até 30 de Janeiro de 2027, as candidaturas ao cargo de <b>Assistente de Atendimento</b> (1 vaga), em regime de contrato, na <b>Clínica Vida Plena</b>, em Quelimane, província da Zambézia. Exige-se a 12.ª classe completa e boa comunicação.</p>\n\n<h2>Responsabilidades e atribuições</h2>\n<ul>\n  <li>Atender os pacientes;</li>\n  <li>Dar apoio à recepção;</li>\n  <li>Marcar consultas;</li>\n</ul>\n\n<h2>Requisitos</h2>\n<ul>\n  <li>Ter a 12.ª classe completa;</li>\n  <li>Ter boa comunicação;</li>\n</ul>'+AP('<p><b>Candidaturas até 30 de Janeiro de 2027</b>. Para participar, entregue a candidatura na sede da Clínica Vida Plena, na Av. Samora Machel, em Quelimane, de segunda a sexta-feira, das 8h às 15h.</p>','30 DE JANEIRO DE 2027','A fonte refere uma taxa de ficha de 200 MT a pagar presencialmente: confirme directamente na sede oficial e nunca transfira dinheiro via M-Pesa/e-Mola para números particulares.'),
+ avisos:[]}}
+];
+const CTX=`Blocos de contexto: no fim do html, depois do alerta de segurança e antes da nota final, acrescenta:
+<h2>Dicas para a candidatura</h2> com <ul> de 3 dicas gerais e úteis (currículo, preparação, atenção ao prazo), itens terminados por ponto e vírgula; não afirmes nada sobre a empresa que não esteja na fonte.
+<h2>Perguntas frequentes</h2> com até 2 perguntas no formato <p><b>Pergunta?</b></p><p>Resposta.</p>, respondidas SOMENTE com informações da fonte (prazo, forma de candidatura, documentos, etapas). Omite a secção inteira se a fonte não permitir responder.`;
+const ctx=()=>$("ctx").checked?"\n"+CTX:"";
+const EXTXT="Exemplos de formato:\n"+EX.map((e,i)=>"Exemplo "+(i+1)+"\nEntrada: "+e.entrada+"\nSaída: "+JSON.stringify(e.saida)).join("\n\n");
+const SCHEMA={type:"OBJECT",properties:{titulo:{type:"STRING"},marcadores:{type:"STRING"},html:{type:"STRING"},avisos:{type:"ARRAY",items:{type:"STRING"}}},required:["titulo","marcadores","html","avisos"]};
+const SRCTXT=t=>t||"(consulte a imagem anexada)";
+const pPrompt=t=>RULES+"\n\n"+EXTRA+ctx()+"\n\n"+EXTXT+"\n\nAgora processe esta vaga.\nTexto da vaga:\n"+SRCTXT(t)+"\n\nResponda somente com o JSON.";
+const rPrompt=(t,r)=>"Actua como revisor de português de Moçambique (norma culta, grafia anterior ao Acordo Ortográfico de 1990) do portal Moz Carreiras. Abaixo estão as REGRAS, o TEXTO ORIGINAL da vaga e o JSON GERADO. Revê o JSON palavra a palavra: corrige TODOS os erros ortográficos (grafia, acentuação, hífenes, maiúsculas e minúsculas) e TODOS os erros de concordância e de gramática, sem deixar nenhum, e devolve o texto final já limpo, escrito em português formal de Moçambique. Relê frase a frase e corrige qualquer erro gramatical, em especial a concordância verbal (sujeito e verbo), a concordância nominal (artigo, nome, adjectivo e particípio, em género e número), as contracções, a regência, a crase, a pontuação, a acentuação e a coerência dos tempos verbais; garante o registo formal do português de Moçambique, sem coloquialismos; garante o vocabulário e a grafia de Moçambique; uniformiza a forma verbal nos itens das listas; confirma que título, etiquetas e HTML seguem as regras (formato e ordem das etiquetas, espaços substituídos por hífen, bloco final com data de validade, alerta e nota); remove ou corrige qualquer dado que não esteja na fonte. Confirma também a originalidade: se algum trecho (actividades, requisitos, etapas) estiver copiado ou quase igual à fonte, reescreve com outras palavras, mantendo exactos nomes, cargos, valores, datas, links, e-mails e contactos. Antes de responder, repete a revisão do texto já corrigido e confirma que não restam erros ortográficos, de concordância nem de registo; os nomes próprios, os valores, as datas, os links, os e-mails e os contactos mantêm-se exactos. Mantém o formato e as mesmas chaves, e não acrescentes informações novas.\n\nREGRAS:\n"+RULES+"\n\n"+EXTRA+ctx()+"\n\nTEXTO ORIGINAL:\n"+SRCTXT(t)+"\n\nJSON GERADO:\n"+JSON.stringify(r);
+
+
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
+const copiar=async txt=>{try{await navigator.clipboard.writeText(txt);return true}catch(_){}
+  try{const ta=document.createElement("textarea");ta.value=txt;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);const ok=document.execCommand("copy");ta.remove();return ok}catch(_){return false}};
+$("bid").value=ls.get("mz_blogid")||BLOG;
+const upB=()=>{const v=$("bid").value.replace(/\D/g,"");$("bgo").href=v?"https://www.blogger.com/blog/post/create/"+v:"https://www.blogger.com/"};
+$("bid").oninput=()=>{upB();ls.set("mz_blogid",$("bid").value.replace(/\D/g,""))};upB();
+
+
+const UK="mz_uso";
+function uso(model,inc){
+  const hj=new Date().toLocaleDateString("sv-SE");let u;try{u=JSON.parse(ls.get(UK)||"{}")}catch(_){u={}}
+  if(u.d!==hj)u={d:hj,f:0,p:0};
+  if(inc){u[/pro/.test(model||"")?"p":"f"]++;ls.set(UK,JSON.stringify(u))}
+  const n=u.f+u.p,lim=+$("lim").value||0,e=$("uso");
+  e.textContent="Uso hoje: "+u.f+" (flash) + "+u.p+" (pro) chamadas"+(lim?" · limite "+lim:"");
+  e.className="cnt"+(lim&&n>=lim*0.9?" bad":"");return n;
+}
+$("lim").value=ls.get("mz_lim")||"";
+$("chv").onclick=()=>{if(getKey(true))alert("Chave guardada neste aparelho.")};
+$("lim").oninput=()=>{ls.set("mz_lim",$("lim").value);uso(null,false)};
+uso(null,false);
+
+let imgs=[],fila=[];
+function prep(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({inlineData:{mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",.85).split(",")[1]}})};im.onerror=no;im.src=u})}
+$("pic").onchange=async e=>{imgs=[];for(const f of [...e.target.files].slice(0,4)){try{imgs.push(await prep(f))}catch(_){}}$("th").textContent=imgs.length?imgs.length+(imgs.length===1?" foto anexada":" fotos anexadas"):""};
+
+const PROMO=/^\s*((partilhe|siga|sigam|segue|seguem)\b[^\n]{0,60}(@|instagram|facebook|tiktok|canal|grupo|redes|p[áa]gina|perfil)|compartilhe|curta (e|a|nossa|nosso)|inscreva-se (no|em|na) (nosso |nossa )?(canal|grupo)|entre (no|em) (nosso )?(grupo|canal)|participe d[oe] (nosso )?(grupo|canal)|link do grupo|(canal|grupo) (do|no) (whatsapp|telegram))|chat\.whatsapp\.com|t\.me\//i;
+function limpar(t){
+  t=t.replace(/[\u200B-\u200D\uFEFF]/g,"").replace(/\p{Extended_Pictographic}|[\uFE0F\u20E3]/gu,"");
+  const out=[];let prev="";
+  t.split("\n").map(l=>l.replace(/[ \t]+$/,"")).forEach(l=>{
+    if(/^[\s=_*•·~#-]{3,}$/.test(l)||PROMO.test(l))return;
+    const k=l.trim().toLowerCase();
+    if(k&&k===prev)return;
+    if(!k&&!out.length)return;
+    if(!k&&!out[out.length-1].trim())return;
+    out.push(l);prev=k;
+  });
+  return out.join("\n").trim();
+}
+
+async function call(parts,model){model=model||MODEL;const LM=+$("lim").value||0;if(LM&&uso(null,false)>=LM)throw new Error("Atingiu o limite diário de "+LM+" chamadas definido no topo da página.");
+  const url=urlGemini(model);
+  const body=JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",responseSchema:SCHEMA,temperature:0.2}});
+  for(let k=0;k<3;k++){
+    uso(model,true);const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body}),j=await r.json().catch(()=>({}));
+    if(r.ok){
+      const t=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||"").join("");
+      if(!t)throw new Error("Resposta vazia. Tente de novo.");
+      try{return JSON.parse(t)}catch(_){throw new Error("A resposta veio incompleta. Tente de novo.")}
+    }
+    if((r.status===429||r.status===503)&&k<2){await new Promise(z=>setTimeout(z,2500*(k+1)));continue}
+    if(r.status===429)throw new Error("A quota do Gemini esgotou-se por agora. Tente mais tarde ou amanhã.");if(chaveInvalida(j))throw new Error("A chave do Gemini não é válida (ou foi revogada). Toque outra vez em «Gerar publicação» e cole uma chave nova.");throw new Error((j.error&&j.error.message)||"Erro "+r.status);
+  }
+}
+
+const emsg=(e,d)=>e instanceof TypeError?"Sem ligação à internet ou ligação bloqueada. Verifique a rede e tente de novo.":((e&&e.message)||d);
+function dormir(ms){return new Promise(z=>setTimeout(z,ms))}
+async function viaGemini(u){
+  const url=urlGemini(MODEL);
+  const body=JSON.stringify({contents:[{parts:[{text:"Aceda a este link e copie o texto completo da vaga (anúncio de emprego em Moçambique), sem resumir, sem comentar e sem inventar nada: título, empresa, local, actividades, requisitos, documentos, benefícios, salário, prazo, etapas e a forma de candidatura, incluindo links e e-mails de candidatura escritos por extenso, mantendo valores em MT e números com +258. Se não conseguir ler a página, responda apenas: FALHA.\nLink: "+u}]}],tools:[{url_context:{}}],generationConfig:{temperature:0}});
+  for(let k=0;k<2;k++){
+    uso(MODEL,true);const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body}),j=await r.json();
+    if(r.ok){
+      const c=j.candidates&&j.candidates[0],md=(c&&(c.urlContextMetadata||c.url_context_metadata))||{},um=md.urlMetadata||md.url_metadata||[];
+      if(um.length&&!um.some(x=>/SUCCESS/.test(x.urlRetrievalStatus||x.url_retrieval_status||"")))throw new Error("link");
+      const t=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join("").trim();
+      if(!t||/^FALHA\b/i.test(t))throw new Error("link");
+      return t;
+    }
+    if((r.status===429||r.status===503)&&k<1){await dormir(2500);continue}
+    chaveInvalida(j);throw new Error("link");
+  }
+}
+async function viaProxy(u){
+  const r=await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u));
+  if(!r.ok)throw new Error("proxy");
+  const h=(await r.text()).replace(/<\/(p|div|li|h[1-6]|tr)>|<br\s*\/?>/gi,"$&\n"),d=new DOMParser().parseFromString(h,"text/html");
+  d.querySelectorAll("script,style,nav,footer,header,noscript,svg,form").forEach(n=>n.remove());
+  d.querySelectorAll("a[href]").forEach(a=>{const hr=a.getAttribute("href")||"";if(/^(https?:|mailto:)/i.test(hr)&&a.textContent.trim()!==hr)a.textContent=a.textContent.trim()+" ("+hr+")"});
+  const el=d.querySelector(".post-body,article,main")||d.body;
+  return (el.textContent||"").replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n").trim();
+}
+async function extrairLink(u){
+  u=String(u||"").trim();
+  if(!/^https?:\/\/\S+$/i.test(u))throw new Error("Cole um link completo, a começar por http:// ou https://");
+  let t="";
+  try{t=await viaGemini(u)}catch(_){}
+  if(!t||t.length<80){try{t=await viaProxy(u)}catch(_){}}
+  if(!t||t.length<80)throw new Error("Não consegui ler este link (pode exigir login ou bloquear a leitura). Abra a página, copie o texto da vaga e cole-o na caixa acima.");
+  return t.slice(0,15000);
+}
+$("lkb").onclick=async()=>{
+  const m=$("msg"),b=$("lkb"),o=b.textContent;m.textContent="";b.disabled=true;b.textContent="A ler...";
+  try{$("src").value=await extrairLink($("lnk").value);salvarRasc()}catch(e){m.textContent=emsg(e,"Não foi possível ler o link.")}
+  b.disabled=false;b.textContent=o;
+};
+
+function locais(t,h){
+  const w=[],txt=h.replace(/<[^>]+>/g,""),all=(t+"\n"+txt).replace(/https?:\/\/\S+|www\.\S+|\S+@\S+/gi,"URL");
+  [[/\bhaverão(?![a-zà-ú])/i,'Verifique "haverão": no sentido de existir, use "haverá".'],
+   [/(^|[^a-zà-ú])(celular|equipe|ensino m[eé]dio|cadastr\w+|[ôo]nibus|voc[eê])(?![a-zà-ú])/i,'Termo fora da norma moçambicana (celular, equipe, ensino médio, cadastro, você): use telemóvel, equipa, ensino secundário, registo.'],
+   [/\b(atividades?|seletiv\w+|exat\w+|diret\w+|projetos?|objetivos?|contatos?)\b/i,'Grafia fora da norma moçambicana: use actividades, selectivo, exacto, directo, projecto, objectivo, contacto.'],
+   [/\best(á|ão|ava|avam|amos)\s+[a-zà-ú]+(ando|endo|indo)\b/i,'Gerúndio fora da norma moçambicana: use "a" + infinitivo (ex.: "está a recrutar", não "está recrutando").'],
+   [/\b(se|me|nos)\s+(candidate|inscreva|envie|cadastre|apresente|dirija)\b/i,'Colocação do pronome: use "candidate-se", "envie-nos", "dirija-se" (pronome depois do verbo).'],
+   [/\b(as|os|duas|dois|essas|esses|estas|estes|todas|todos)\s+(vaga|cargo|candidatura|requisito|actividade|atribuição|função|documento)\b/i,'Concordância: determinante no plural com nome no singular. Verifique.'],
+   [/\b(uma|um|essa|esse|esta|este|cada)\s+(vagas|cargos|candidaturas|requisitos|actividades|atribuições|funções|documentos)\b/i,'Concordância: determinante no singular com nome no plural. Verifique.'],
+   [/\b(haviam|houveram)\b/i,'Verifique "haviam/houveram": no sentido de existir, use "havia/houve".'],
+   [/\b(candidate-se|candidatar-se|candidatura|candidato|candidatos)\s+a\s+(vaga|oportunidade|empresa)\b/i,'Verifique a crase: "candidate-se à vaga", "candidatura à vaga".'],
+   [/(^|[^a-zà-ú])(pra|t[aá]|vc|tb|blz|msm)(?![a-zà-ú])/i,'Linguagem informal: use português formal.'],
+   [/\bexiste\s+(\d+\s+)?vagas\b/i,'"existe vagas": o correcto é "existem vagas".'],
+   [/\b1\s+vagas\b/i,'"1 vagas": o correcto é "1 vaga".'],
+   [/\b([2-9]|\d{2,})\s+vaga\b/i,'Número maior que 1 com "vaga" no singular.'],
+   [/\ba nível de\b/i,'"a nível de": prefira "ao nível de" ou "quanto a".'],
+   [/\bafim de\b/i,'"afim de": o correcto é "a fim de".'],
+   [/[ \t]+[,.;:!?]/,"Há espaço antes de pontuação."],
+   [/[,;:][^\s\d"')\]<]/,"Falta espaço depois de vírgula, ponto e vírgula ou dois-pontos."],
+   [/[^\n ] {2,}\S/,"Há espaços duplos no texto."],
+   [/(^|[^a-zà-ú])([a-zà-ú]{2,})\s+\2(?![a-zà-ú])/i,"Há palavra repetida em sequência."]
+  ].forEach(([re,msg])=>{if(re.test(all))w.push(msg)});
+  const sem=(h.match(/<li>[\s\S]*?<\/li>/g)||[]).filter(x=>!/[;.]\s*<\/li>$/.test(x));
+  if(sem.length)w.push(sem.length+(sem.length===1?" item de lista não termina":" itens de lista não terminam")+' com ";" ou ".".');
+  const op=((h.match(/^\s*<p>([\s\S]*?)<\/p>/)||[])[1]||"").replace(/<[^>]+>/g,""),emp=(t.replace(/ - [^-]*$/,"").match(/^.* (?:na|no|nas|nos) (.+)$/)||[])[1];
+  if(emp&&!NZ(op).join(" ").includes(NZ(emp).join(" ")))w.push('A abertura não menciona a empresa do título ("'+emp+'"). Verifique.');
+  if(op&&!/<b>[^<]+<\/b>/.test((h.match(/^\s*<p>[\s\S]*?<\/p>/)||[""])[0]))w.push("A abertura deve destacar a empresa e o cargo em negrito.");
+  const ab=h.match(/^\s*<p>(A|O|As|Os)\s+<b>([^<]+)<\/b>\s+(está|estão)(?![a-zà-ú])/);
+  if(ab){
+    const pl=/^(As|Os)$/.test(ab[1]);
+    if(pl!==(ab[3]==="estão"))w.push('Na abertura, verifique a concordância: "'+ab[1]+" "+ab[2]+" "+ab[3]+'".');
+    const tm=t.replace(/ - [^-]*$/,"").match(/.* (na|no|nas|nos) /),esp={A:"na",O:"no",As:"nas",Os:"nos"}[ab[1]];
+    if(tm&&tm[1]!==esp)w.push('A preposição do título ("'+tm[1]+'") não combina com o artigo da abertura ("'+ab[1]+'"). Verifique.');
+  }
+  return w;
+}
+
+let fonte="";
+const NZ=t=>String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/https?:\/\/\S+|\S+@\S+/g," ").replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(Boolean);
+function originalidade(src,h){
+  const A=NZ(src),B=NZ(h.replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi," ").replace(/<a[^>]*>[\s\S]*?<\/a>/gi," ").replace(/<[^>]+>/g," "));
+  if(A.length<5||B.length<5)return null;
+  const S=new Set();for(let i=0;i+5<=A.length;i++)S.add(A.slice(i,i+5).join(" "));
+  let tot=0,hit=0;for(let i=0;i+5<=B.length;i++){tot++;if(S.has(B.slice(i,i+5).join(" ")))hit++}
+  let best=0,end=0,prev=new Array(A.length+1).fill(0);
+  for(let i=1;i<=B.length;i++){const cur=new Array(A.length+1).fill(0);for(let j=1;j<=A.length;j++){if(B[i-1]===A[j-1]){cur[j]=prev[j-1]+1;if(cur[j]>best){best=cur[j];end=i}}}prev=cur}
+  return{pct:Math.round(100*hit/Math.max(1,tot)),run:best,ex:B.slice(end-best,end).slice(0,14).join(" ")};
+}
+function medir(){
+  const ul=$("wl"),o=$("orm");ul.querySelectorAll("li.or").forEach(n=>n.remove());
+  const r=originalidade(fonte||$("src").value,$("h").value);
+  if(!r){o.textContent="Originalidade: sem texto da fonte para comparar.";o.className="cnt";$("wr").hidden=!ul.children.length;return}
+  const og=100-r.pct,ruim=og<70||r.run>=10,nv=og>=80?"ótima":og>=70?"aceitável":"baixa";
+  o.textContent="Originalidade: "+og+"% ("+nv+"). Maior trecho igual à fonte: "+r.run+(r.run===1?" palavra.":" palavras.");
+  o.className="cnt"+(ruim?" bad":"");
+  if(ruim){const li=document.createElement("li");li.className="or";li.textContent="Originalidade de "+og+"%: o texto está parecido demais com a fonte (maior trecho igual com "+r.run+" palavras: \u00AB"+r.ex+"\u00BB). Reescreva com outras palavras.";ul.appendChild(li)}
+  $("wr").hidden=!ul.children.length;
+}
+
+let ERR=[];
+const rx=t=>new RegExp(t.trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\s+/g,"\\s+"),"g");
+function marcar(d){
+  const es=ERR.filter(e=>e.k>=0);if(!es.length)return;
+  const nodes=[],tw=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode())nodes.push(n);
+  const st=[];let full="";nodes.forEach(x=>{st.push(full.length);full+=x.data});
+  const rg=[];
+  es.forEach(e=>{const re=rx(e.s);let q,c=0;while((q=re.exec(full))){if(c===e.k){rg.push({a:q.index,b:q.index+q[0].length,e:e});break}c++;if(!q[0].length)re.lastIndex++}});
+  rg.sort((x,y)=>x.a-y.a);
+  const ok=[];rg.forEach(r=>{if(!ok.length||r.a>=ok[ok.length-1].b)ok.push(r)});
+  const seg=[];
+  ok.forEach(r=>nodes.forEach((nd,i)=>{const a=Math.max(r.a,st[i]),b=Math.min(r.b,st[i]+nd.data.length);if(b>a)seg.push({nd:nd,a:a-st[i],b:b-st[i],r:r,g:a})}));
+  seg.sort((x,y)=>y.g-x.g);
+  seg.forEach(z=>{
+    let mid=z.a>0?z.nd.splitText(z.a):z.nd;if(z.b-z.a<mid.length)mid.splitText(z.b-z.a);
+    const sp=d.createElement("span");sp.className="erro";sp.title=(z.r.e.msg||"Possível erro")+(z.r.e.sg?" Sugestão: "+z.r.e.sg:"");
+    mid.parentNode.insertBefore(sp,mid);sp.appendChild(mid);
+    if(z.g+(z.b-z.a)>=z.r.b&&z.r.e.sg&&!z.r.e.done){z.r.e.done=1;const u=d.createElement("sup");u.className="sug";u.textContent=" \u2192 "+z.r.e.sg.split(", ")[0];sp.after(u)}
+  });
+}
+async function conferir(){
+  const ul=$("wl"),m=$("ltm"),b=$("ltb");
+  const plain=($("t").value+"\n"+$("h").value.replace(/<\/(p|li|h[1-6])>|<br\s*\/?>/gi,"$&\n").replace(/<[^>]+>/g,"")).replace(/&nbsp;/g," ").replace(/&amp;/g,"&");
+  b.disabled=true;m.textContent="A verificar...";
+  try{
+    const lt=lg=>fetch("https://api.languagetool.org/v2/check",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({text:plain,language:lg})});
+    let r=await lt("pt-MZ");if(!r.ok)r=await lt("pt-PT");
+    if(!r.ok)throw new Error("lt");
+    const j=await r.json();
+    ul.querySelectorAll("li.lt").forEach(n=>n.remove());
+    const ms=(j.matches||[]).filter(x=>{
+      const it=(x.rule&&x.rule.issueType)||"",tx=plain.substr(x.offset,x.length);
+      if(/style|locale-violation|whitespace/.test(it))return false;
+      if(/[@\/\d]/.test(tx))return false;
+      if(/misspelling/.test(it)&&/^[A-ZÀ-Ú]/.test(tx))return false;
+      return true;
+    }).slice(0,12);
+    const tl=$("t").value.length+1,bp=plain.slice(tl);
+    ERR=ms.map(x=>{
+      const t=plain.substr(x.offset,x.length),bo=x.offset-tl;let k=-1;
+      if(bo>=0&&t.trim()){const re=rx(t);let q,c=0;while((q=re.exec(bp))&&q.index<bo)c++;k=c}
+      return{s:t,k:k,sg:(x.replacements||[]).slice(0,3).map(y=>y.value).join(", "),msg:x.shortMessage||x.message||""};
+    });
+    ms.forEach(x=>{
+      const li=document.createElement("li"),sg=(x.replacements||[]).slice(0,3).map(y=>y.value).join(", ");
+      li.className="lt";li.textContent="Ortografia/gramática: \u00AB"+plain.substr(x.offset,x.length)+"\u00BB. "+(x.shortMessage||x.message||"")+(sg?" Sugestão: "+sg+".":"");
+      ul.appendChild(li);
+    });
+    m.textContent=ms.length?ms.length+(ms.length===1?" possível erro":" possíveis erros")+" (a vermelho no texto)":"Nenhum erro encontrado.";
+    $("wr").hidden=!ul.children.length;
+    setView(ms.length?true:!$("pv").hidden);
+  }catch(_){m.textContent="Não foi possível conferir agora."}
+  b.disabled=false;
+}
+$("ltb").onclick=()=>{medir();conferir()};
+
+let mud=null;
+const HK="mz_hist",hist=()=>{try{return JSON.parse(ls.get(HK)||"[]")}catch(_){return[]}};
+const chave=l=>{const a=String(l).split(",").map(x=>x.trim()).filter(x=>/^(empresa|fun[cç][aã]o)-/i.test(x));return a.length>=2?a.map(x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim()).sort().join("|"):""};
+function salvarHist(p){const a=hist().filter(x=>x.t!==p.t);a.unshift({t:p.t,l:p.l,h:p.h,ts:Date.now()});ls.set(HK,JSON.stringify(a.slice(0,50)));renderHist()}
+function renderHist(){const a=hist(),d=$("hl");d.textContent="";if(!a.length){d.textContent="Nada guardado ainda.";return}a.forEach((x,i)=>{const r=document.createElement("div"),s=document.createElement("span"),b=document.createElement("button");r.className="row";s.textContent=x.t;s.style.flex="1";b.textContent="Abrir";b.dataset.i=i;r.append(s,b);d.appendChild(r)})}
+$("hl").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const x=hist()[+b.dataset.i];if(!x)return;$("t").value=x.t;$("l").value=x.l;$("h").value=x.h;cnt();setView(false);$("dsc").value=descricao(x.t,x.l,x.h);dn();$("wr").hidden=true;$("dfc").hidden=true;$("orm").textContent="";$("ltm").textContent="";$("res").hidden=false;$("t").scrollIntoView({behavior:"smooth"})};
+$("hcl").onclick=()=>{ls.set(HK,"[]");renderHist()};renderHist();
+
+function mudancas(a,b){const L=x=>(String(x.titulo||"")+"\n"+String(x.marcadores||"")+"\n"+String(x.html||"").replace(/<\/(p|li|h[1-6])>/gi,"\n").replace(/<[^>]+>/g,"")).split("\n").map(z=>z.trim()).filter(Boolean),A=L(a),B=L(b),sa=new Set(A),sb=new Set(B);return{del:A.filter(z=>!sb.has(z)),add:B.filter(z=>!sa.has(z))}}
+
+const PROV=["Cidade-de-Maputo","Maputo","Gaza","Inhambane","Sofala","Manica","Tete","Zambézia","Nampula","Cabo-Delgado","Niassa"],MODAL=["Tempo-Inteiro","Part-Time","Estágio","Contrato","Temporário","Remoto","Híbrido","Voluntariado"];
+const CAN={};[...PROV,...MODAL,"Nacional","Vagas"].forEach(x=>CAN[NZ(x).join(" ")]=x);
+CAN["maputo cidade"]="Cidade-de-Maputo";CAN["cidade maputo"]="Cidade-de-Maputo";CAN["tempo integral"]="Tempo-Inteiro";CAN["full time"]="Tempo-Inteiro";CAN["part time"]="Part-Time";CAN["varios"]="varios";CAN["varias"]="varias";
+const SP=new Set(PROV.map(x=>x.toLowerCase())),SM=new Set(MODAL.map(x=>x.toLowerCase()));
+const tg=(m,k)=>{const x=String(m).split(",").map(z=>z.trim()).find(z=>z.includes("-")&&NZ(z.split("-")[0]).join("")===k);return x?x.slice(x.indexOf("-")+1):""};
+function padronizar(m,w){
+  const out=[],seen=new Set();
+  String(m).replace(/^\s*tags?\s*:\s*/i,"").split(",").forEach(x=>{
+    x=x.trim();if(!x)return;const o=x;x=x.replace(/\s+/g,"-").replace(/-{2,}/g,"-");let y=x;
+    const pm=x.match(/^([A-Za-zÀ-ú]+)-(.+)$/),k=pm?NZ(pm[1]).join(""):"";
+    if(pm&&k==="empresa")y="Empresa-"+pm[2];
+    else if(pm&&(k==="funcao"||k==="cargo"))y="Função-"+(/^(varias|varios)$/i.test(pm[2])?"varias":pm[2]);
+    else if(pm&&k==="expira")y="expira-"+pm[2].replace(/\//g,"-");
+    else if(pm&&k==="vagas"&&/^\d+$/.test(pm[2]))y="vagas-"+pm[2].padStart(2,"0");
+    else if(CAN[NZ(x).join(" ")])y=CAN[NZ(x).join(" ")];
+    if(y!==o&&y!==x)w.push('Etiqueta uniformizada: "'+o+'" → "'+y+'".');
+    const kk=y.toLowerCase();if(seen.has(kk))return;seen.add(kk);out.push(y);
+  });
+  const rk=x=>/^Empresa-/.test(x)?0:/^expira-/.test(x)?1:/^Função-/.test(x)?2:x==="Vagas"?8:/^vagas-/.test(x)?9:SM.has(x.toLowerCase())?7:SP.has(x.toLowerCase())?6:5;
+  return out.map((x,i)=>[x,i]).sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(z=>z[0]).join(",");
+}
+function dados(src,t,h){
+  if(!String(src).trim())return[];
+  const S=src.toLowerCase().replace(/\s+/g,""),txt=t+"\n"+h,miss=[],has=x=>S.includes(x.toLowerCase().replace(/\s+/g,""));
+  const nu=u=>u.toLowerCase().replace(/^https?:\/\/(www\.)?/,"").replace(/\/+$/,"");
+  (txt.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).forEach(x=>{if(!has(x))miss.push(x)});
+  (h.match(/href="https?:[^"]+"/g)||[]).forEach(x=>{const u=x.slice(6,-1);if(!S.includes(nu(u).replace(/\s+/g,"")))miss.push(u)});
+  (txt.match(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g)||[]).forEach(x=>{if(!has(x))miss.push(x)});
+  (txt.match(/\b\d[\d.,]*\s?(MT|MZN|Mt)\b/g)||[]).forEach(x=>{if(!has(x))miss.push(x)});
+  return [...new Set(miss)].map(x=>"Dado que não aparece na fonte: "+x+". Verifique se não foi inventado.");
+}
+
+/*NOVOS*/
+function prazo(m,h){
+  const hoje=new Date();hoje.setHours(0,0,0,0);const ds=[],tx=h.replace(/<[^>]+>/g," ");
+  const e=m.match(/expira-(\d{2})-(\d{2})-(\d{4})/i);if(e)ds.push(new Date(+e[3],+e[2]-1,+e[1]));
+  (tx.match(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g)||[]).forEach(x=>{const a=x.split("/").map(Number);ds.push(new Date(a[2],a[1]-1,a[0]))});
+  const MS=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"],re=/\b(\d{1,2})\s+de\s+(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+(\d{4})\b/gi;let z;
+  while((z=re.exec(tx)))ds.push(new Date(+z[3],MS.indexOf(z[2].toLowerCase()),+z[1]));
+  if(!ds.length)return[];const mx=ds.sort((a,b)=>b-a)[0];
+  return mx<hoje?["O prazo de candidatura ("+mx.toLocaleDateString("pt-PT")+") já passou. Verifique antes de publicar."]:[];
+}
+function suspeita(src,h){
+  const tx=String(src)+"\n"+h.replace(/<div[\s\S]*?<\/div>/gi," ").replace(/<p style="font-style[\s\S]*?<\/p>/gi," ").replace(/<[^>]+>/g," "),w=[];
+  [[/\b(taxa|pagamento|dep[oó]sito|transfer[eê]ncia)\b[^.\n]{0,60}\b(inscri|vaga|formação|uniforme|kit|document|registo|ficha|sele(c|cç|ç)(a|ã)o)/i,"Parece pedir pagamento ou taxa ao candidato. Confirme directamente na sede oficial."],
+   [/\b(m-?pesa|e-?mola|mkesh)\b[^.\n]{0,80}\b(taxa|pagar|pagamento|inscri|ficha|vaga)|\b(taxa|pagar|pagamento|inscri|ficha)\b[^.\n]{0,80}\b(m-?pesa|e-?mola|mkesh)\b/i,"Menciona pagamento por M-Pesa, e-Mola ou mKesh. Entidades sérias não cobram para recrutar."],
+   [/\b(inscri[cç][aã]o|formação|uniforme|kit)\b[^.\n]{0,40}\b(pago|paga|cobrad|custo|valor de)/i,"Fala em custo para inscrição, formação ou uniforme. Desconfie."],
+   [/\b(renda extra|rendimento extra|trabalhe (de|em) casa|ganhe dinheiro)\b|\bganhe\b[^.\n]{0,25}\d[\d.\s]{3,}\s?(MT|meticais)/i,"Promessa de ganhos fáceis ou rendimento extra. Confirme se a vaga é real."],
+   [/[\w.+-]+@(gmail|hotmail|outlook|yahoo|live)\.[a-z.]+/i,"A candidatura usa e-mail pessoal (Gmail, Hotmail etc.). Confirme se a entidade é real."]
+  ].forEach(([re,msg])=>{if(re.test(tx))w.push("Atenção, possível vaga suspeita: "+msg)});
+  return w;
+}
+function descricao(t,m,h){
+  const ex=tg(m,"expira").replace(/-/g,"/");let d=(/^Vagas /.test(t)?"":"Vaga: ")+t+".";
+  [ex?" Candidaturas até "+ex+".":""," Consulte os requisitos e como candidatar-se."].forEach(x=>{if((d+x).length<=150)d+=x});
+  return d.slice(0,150);
+}
+function dadosFlyer(t,m,h){
+  const tm=t.match(/^(.*?) n[ao]s? (.+?) - (.+)$/),lk=(h.match(/href="([^"]+)"/)||[])[1]||"",fn=tg(m,"funcao"),sb=(h.match(/<h2>Salário e benefícios<\/h2>([\s\S]*?)(?=<h2>|$)/i)||[])[1]||"";
+  const sal=sb.replace(/<\/li>/gi," ").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+  return ["Cargo: "+((fn&&!/^varias$/i.test(fn)?fn.replace(/-/g," "):"")||(tm&&tm[1])||""),"Empresa: "+(tg(m,"empresa").replace(/-/g," ")||(tm&&tm[2])||""),"Local: "+((tm&&tm[3])||""),"Salário e benefícios: "+sal,"Prazo: "+tg(m,"expira").replace(/-/g,"/"),"Link: "+lk,"Título: "+t].join("\n");
+}
+/*FIM*/
+const dn=()=>{$("dsn").textContent=$("dsc").value.length+" / 150. No Blogger: Definições da publicação → Descrição de pesquisa."};
+$("dsc").oninput=dn;
+$("fly").onclick=async()=>{const b=$("fly"),o=b.textContent;b.textContent=(await copiar(dadosFlyer($("t").value,$("l").value,$("h").value)))?"Copiado!":"Não foi possível copiar";setTimeout(()=>b.textContent=o,1500)};
+$("hbk").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(hist())],{type:"application/json"}));a.download="historico-vagas.json";document.body.appendChild(a);a.click();a.remove()};
+$("hrb").onclick=()=>$("hrs").click();
+$("hrs").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!Array.isArray(j))throw 0;
+    const ok=j.filter(x=>x&&typeof x.t==="string"&&typeof x.l==="string"&&typeof x.h==="string").map(x=>({t:x.t,l:x.l,h:x.h,ts:+x.ts||0})),seen=new Set(),all=[];
+    [...hist(),...ok].forEach(x=>{if(!seen.has(x.t)){seen.add(x.t);all.push(x)}});
+    ls.set(HK,JSON.stringify(all.sort((a,b)=>b.ts-a.ts).slice(0,50)));renderHist();$("msg").textContent=ok.length+" publicações lidas da cópia."}
+  catch(_){$("msg").textContent="Ficheiro de cópia inválido."}
+  e.target.value="";
+};
+
+function validar(r){
+  const w=[];
+  let m=String(r.marcadores||"").replace(/\s*,\s*/g,",").replace(/^,+|,+$/g,"");
+  m=padronizar(m,w);
+  if(m.length>200){const it=m.split(","),opt=x=>!/^(Empresa-|Função-|expira-|vagas-)/.test(x)&&x!=="Vagas";while(it.join(",").length>200){const i=it.map(opt).lastIndexOf(true);if(i<0)break;it.splice(i,1)}m=it.join(",");w.push("As etiquetas passavam de 200 caracteres e foram reduzidas. Verifique o que saiu.")}
+  const t=String(r.titulo||"").trim(),h=String(r.html||"").trim();
+  if(!/^.+ (na|no|nas|nos) .+ - .+$/.test(t))w.push("O título está fora do formato \"Cargo na Empresa - Local\".");
+  if(!/(^|, )Empresa-/.test(m))w.push("Falta a etiqueta \"Empresa-...\".");
+  if(!/(^|, )Função-/.test(m))w.push("Falta a etiqueta \"Função-...\".");
+  if(!/(^|,)Vagas(,|$)/.test(m))w.push("Falta a etiqueta \"Vagas\".");
+  if((m.match(/(^|, )Função-/g)||[]).length>2)w.push("Há mais de 2 funções: use apenas \"Função-varias\".");
+  if(/\[[^\]]*\]/.test(t+m+h))w.push("Ficou texto entre parênteses rectos no resultado.");
+  if(/\b(undefined|null|NaN)\b/.test(t+m+h))w.push("Apareceu \"undefined\" ou \"null\" no resultado.");
+  if(/cargos? de <b>\s*(Vários|Diversos)/i.test(h)||/^(Vários|Diversos)\b/i.test(t))w.push("\"Vários\" ou \"Diversos\" apareceu como nome de cargo.");
+  ["p","ul","li","h2","h3","b","a","div"].forEach(g=>{
+    const a=(h.match(new RegExp("<"+g+"[\\s>]","g"))||[]).length,b=(h.match(new RegExp("</"+g+">","g"))||[]).length;
+    if(a!==b)w.push("A tag <"+g+"> está aberta "+a+"x e fechada "+b+"x no HTML.");
+  });
+  if(/<li>\s*;?\s*<\/li>/.test(h))w.push("Há item de lista vazio no HTML.");
+  if(!/href=/.test(h))w.push("O HTML não tem link ou e-mail de candidatura (ignore se a entrega for presencial).");
+  if(!/<h2>Como candidatar-se<\/h2>/.test(h))w.push("Falta o bloco \"Como candidatar-se\".");
+  if(!/DATA DE VALIDADE:/.test(h))w.push("Falta a linha \"DATA DE VALIDADE\".");
+  if(!/Alerta de Segurança:/.test(h))w.push("Falta o alerta de segurança.");
+  if(!/Nota: O Moz Carreiras/.test(h))w.push("Falta a nota final do portal.");
+  locais(t,h).forEach(x=>w.push(x));
+  (r.avisos||[]).forEach(a=>{if(a)w.push(String(a))});
+  return{t,m,h,w};
+}
+function cnt(){const n=$("l").value.length,c=$("n");c.textContent=n+" / 200 caracteres"+(n>200?" — acima do limite do Blogger":"");c.className="cnt"+(n>200?" bad":"")}
+$("l").oninput=cnt;
+function setView(ver){
+  const v=$("pv"),h=$("h"),b=$("tgl");
+  if(ver){
+    const cs=getComputedStyle(document.documentElement),c=n=>cs.getPropertyValue(n).trim();const th=document.documentElement.getAttribute("data-theme"),sc=(th==="dark"||th==="light")?th:((window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light");
+    v.onload=()=>{try{marcar(v.contentDocument)}catch(_){}try{v.style.height=Math.max(160,v.contentDocument.documentElement.scrollHeight+8)+"px"}catch(_){}};
+    v.srcdoc='<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="'+sc+'"><style>html{color-scheme:'+sc+'}html,body{background:'+c("--card")+'}body{margin:0;padding:12px 14px;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:'+c("--tx")+'}b{font-weight:700}h2{font-size:1.15rem;margin:1.2em 0 .4em}h3{font-size:1.02rem;margin:1em 0 .3em}p{margin:.6em 0}ul{padding-left:20px}a{color:'+c("--ac")+'}.erro{color:'+(c("--err")||"#dc2626")+';font-weight:700;text-decoration:underline wavy;text-underline-offset:3px}.sug{color:'+(c("--err")||"#dc2626")+';font-size:.68em;font-weight:600}</style>'+h.value;
+    v.hidden=false;h.hidden=true;b.textContent="Ver código";
+  }else{v.hidden=true;h.hidden=false;b.textContent="Ver texto"}
+}
+$("tgl").onclick=()=>setView($("pv").hidden);
+
+function show(r,extra,sem){
+  const v=validar(r);if(extra)v.w.unshift(extra);
+  const src0=fonte||$("src").value;dados(src0,v.t,v.h).forEach(x=>v.w.push(x));prazo(v.m,v.h).forEach(x=>v.w.push(x));suspeita(src0,v.h).forEach(x=>v.w.push(x));
+  if(!sem){const kv=chave(v.m),nt=NZ(v.t).join(" ");if(hist().some(x=>NZ(x.t).join(" ")===nt||(kv&&chave(x.l)===kv)))v.w.push("Já existe no histórico uma publicação parecida (mesmo título ou mesma empresa e função). Verifique para não publicar repetido.");salvarHist({t:v.t,l:v.m,h:v.h})}
+  const dl=$("dfl"),dc=$("dfc");dl.textContent="";
+  if(mud&&(mud.add.length||mud.del.length)){[["−",mud.del,"var(--err)"],["+",mud.add,"var(--ac)"]].forEach(([sg,ar,cor])=>ar.slice(0,30).forEach(z=>{const d=document.createElement("div");d.textContent=sg+" "+z;d.style.color=cor;dl.appendChild(d)}));dc.hidden=false}else dc.hidden=true;
+  ERR=[];$("t").value=v.t;$("l").value=v.m;$("h").value=v.h;cnt();setView(false);$("dsc").value=descricao(v.t,v.m,v.h);dn();$("ltm").textContent="";
+  const ul=$("wl");ul.textContent="";
+  v.w.forEach(x=>{const li=document.createElement("li");li.textContent=x;ul.appendChild(li)});
+  $("wr").hidden=!v.w.length;$("res").hidden=false;
+  medir();conferir();
+}
+
+$("go").onclick=async()=>{
+  const m=$("msg"),b=$("go");m.textContent="";
+  const L=$("lnk").value.trim();
+  if(!$("src").value.trim()&&!imgs.length&&!L){m.textContent="Cole o texto da vaga, um link ou anexe uma foto.";return}
+  b.disabled=true;b.textContent="A gerar...";
+  try{
+    if(!$("src").value.trim()&&!imgs.length&&L){b.textContent="A ler o link...";$("src").value=await extrairLink(L);salvarRasc();b.textContent="A gerar..."}
+    let txt=$("src").value;if($("lmp").checked)txt=limpar(txt);
+    fonte=txt;
+    let r=await call([{text:pPrompt(txt)},...imgs]),extra="";
+    if($("rev").checked){
+      b.textContent="A rever...";
+      const r1=r,RP=[{text:rPrompt(txt,r)},...imgs];mud=null;try{r=await call(RP,REVMODEL);mud=mudancas(r1,r)}catch(_){try{r=await call(RP,MODEL);mud=mudancas(r1,r)}catch(_2){extra="A revisão extra não foi concluída. Está a ver a primeira versão."}}
+    }
+    show(r,extra);
+  }catch(e){m.textContent=emsg(e,"Não foi possível gerar agora.")}
+  b.disabled=false;b.textContent="Gerar publicação";
+};
+$("clr").onclick=()=>{fonte="";mud=null;ERR=[];$("src").value="";$("lnk").value="";$("lks").value="";ls.set(DK,"");imgs=[];$("pic").value="";$("th").textContent="";$("res").hidden=true;$("msg").textContent=""};
+
+let falhos=[];
+$("lkg").onclick=async()=>{
+  const m=$("msg"),b=$("lkg"),us=$("lks").value.split(/\s+/).filter(x=>/^https?:\/\//i.test(x)).slice(0,10);
+  if(!us.length){m.textContent="Cole, pelo menos, um link completo.";return}
+  $("lkr").hidden=true;falhos=[];
+  b.disabled=true;m.textContent="Este lote deve usar cerca de "+us.length*($("rev").checked?3:2)+" chamadas ao Gemini.";let ok=0,ult=null;const fal=[];
+  for(let i=0;i<us.length;i++){
+    b.textContent="A gerar "+(i+1)+"/"+us.length+"...";
+    try{
+      const txt=limpar(await extrairLink(us[i]));let r=await call([{text:pPrompt(txt)}]);
+      if($("rev").checked){const RP=[{text:rPrompt(txt,r)}];try{r=await call(RP,REVMODEL)}catch(_){try{r=await call(RP,MODEL)}catch(_2){}}}
+      const v=validar(r);fila.push({t:v.t,l:v.m,h:v.h});salvarHist({t:v.t,l:v.m,h:v.h});ult={r,txt};ok++;
+    }catch(e){fal.push(us[i])}
+    await dormir(1500);
+  }
+  if(ult){fonte=ult.txt;mud=null;show(ult.r,"","sem")}
+  $("qn").textContent="Fila: "+fila.length+(fila.length===1?" publicação":" publicações");
+  m.textContent=ok+" de "+us.length+" prontas e na fila. Abra cada um no Histórico para rever e depois toque em Descarregar .xml."+(fal.length?" Falharam: "+fal.join(" "):"");
+  falhos=fal.slice();$("lkr").hidden=!falhos.length;
+  b.disabled=false;b.textContent="Gerar todos";
+};
+$("lkr").onclick=()=>{if(!falhos.length)return;$("lks").value=falhos.join("\n");salvarRasc();$("lkg").onclick()};
+
+const DK="mz_draft";
+function salvarRasc(){ls.set(DK,JSON.stringify({s:$("src").value,l:$("lnk").value,k:$("lks").value}))}
+["src","lnk","lks"].forEach(i=>$(i).addEventListener("input",()=>{clearTimeout(salvarRasc.t);salvarRasc.t=setTimeout(salvarRasc,400)}));
+try{const d=JSON.parse(ls.get(DK)||"null");if(d){$("src").value=d.s||"";$("lnk").value=d.l||"";$("lks").value=d.k||""}}catch(_){}
+
+const X=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/'/g,"&apos;").replace(/"/g,"&quot;");
+const cur=()=>({t:$("t").value.trim(),l:$("l").value.replace(/\s*,\s*/g,",").trim().replace(/\s+/g,"-"),h:$("h").value});
+function xml(posts){
+  const bid=$("bid").value.replace(/\D/g,"")||"0",dr=$("drf").checked,now=new Date().toISOString(),t0=Date.now();
+  const es=posts.map((p,i)=>"<entry><id>tag:blogger.com,1999:blog-"+bid+".post-"+(t0+i)+"</id><blogger:type>POST</blogger:type><blogger:status>"+(dr?"DRAFT":"LIVE")+"</blogger:status><author><name>Moz Carreiras</name></author><published>"+now+"</published><updated>"+now+"</updated><title type='text'>"+X(p.t)+"</title><content type='html'>"+X(p.h)+"</content>"+p.l.split(",").map(s=>s.trim()).filter(Boolean).map(l=>"<category scheme='http://www.blogger.com/atom/ns#' term='"+X(l)+"'/>").join("")+"</entry>").join("");
+  return "<?xml version='1.0' encoding='UTF-8'?><feed xmlns='http://www.w3.org/2005/Atom' xmlns:blogger='http://schemas.google.com/blogger/2018'><id>tag:blogger.com,1999:blog-"+bid+"</id><updated>"+now+"</updated><title type='text'>Moz Carreiras</title><generator version='7.00' uri='http://www.blogger.com'>Blogger</generator>"+es+"</feed>";
+}
+$("addq").onclick=()=>{const c=cur();if(!c.t||!c.h.trim()){$("msg").textContent="Gere uma publicação primeiro.";return}fila.push(c);salvarHist(c);$("qn").textContent="Fila: "+fila.length+(fila.length===1?" publicação":" publicações")};
+$("dlx").onclick=()=>{
+  if(!fila.length){const c=cur();if(!c.t||!c.h.trim()){$("msg").textContent="Gere uma publicação primeiro.";return}}
+  const ps=fila.length?fila:[cur()];if(!fila.length)salvarHist(cur());
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([xml(ps)],{type:"application/xml"}));
+  a.download="vagas-blogger.xml";document.body.appendChild(a);a.click();a.remove();fila=[];$("qn").textContent="Fila: 0 publicações";
+};
+document.addEventListener("click",async e=>{
+  const k=e.target.closest("[data-c]");if(!k)return;
+  const o=k.textContent;k.textContent=(await copiar($(k.dataset.c).value))?"Copiado!":"Não foi possível copiar";setTimeout(()=>k.textContent=o,1200);
+});
+[["lim","Limite diário de chamadas"],["src","Texto da vaga"],["lnk","Link da vaga"],["lks","Links, um por linha"],["t","Título"],["l","Etiquetas"],["h","Código HTML"],["dsc","Descrição para pesquisa"],["bid","ID do blogue"]].forEach(a=>$(a[0]).setAttribute("aria-label",a[1]));
+</script>
+</body>
+</html>
